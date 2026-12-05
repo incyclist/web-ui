@@ -9,25 +9,30 @@ const style  = AppTheme.get().devices;
 
 const Container = styled.div`
     display: flex;
-    position:relative;
+    position: relative;
     flex-direction: column;
     box-sizing: border-box;
     background: ${props => props.background};
+    border: 1px solid ${props => props.$borderColor || '#3a3248'};
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     ${props => tileSize(props.$compact)}
-
-    top:0;
-    left:0;
-    bottom:0;
-    right:0;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
     padding: 0;
     margin: 0;
-    overflow: none;
-    transition: all 0.2s;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
     &:hover {
-        box-shadow: 0px 15px 10px 0px rgba(0, 0, 0, 1)
+        border-color: #8dc100;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     ${hoverFrame}
-
+    @media (prefers-reduced-motion: reduce) { transition: none; }
 `
 const DeviceName = styled.div`
     position: absolute;
@@ -105,13 +110,18 @@ export const SelectedDevice = ( {title, capability, value, unit, deviceName, ima
     // and no value, but no toggle at all; a click on the tile calls onClick like on any other tile
     const muted = disabled || dimmed
     const failed = connectState==='failed'
-    const background = muted ? style.searching.background : failed ? style.failed.background : style.selected.background
+    const background = muted
+        ? 'rgba(28, 24, 36, 0.78)'
+        : failed
+            ? 'rgba(66, 22, 30, 0.86)'
+            : 'linear-gradient(180deg, rgba(221, 153, 51, 0.34), rgba(28, 24, 36, 0.90))'
+    const borderColor = muted ? '#3a3248' : failed ? '#e5534b' : '#dd9933'
 
     const role = roleLabel ? <RoleLabel>{roleLabel}</RoleLabel> : null
     const roleFirst = trainerRole==='trainer'
 
     return (
-        <Container background={background} $compact={compact} onClick={ onContainerClicked}>
+        <Container background={background} $borderColor={borderColor} $compact={compact} onClick={ onContainerClicked}>
             <ContainerTitle size='2.5vh'  bold={true}>{title??capability} </ContainerTitle>
             <DeviceName>
                 {roleFirst ? role : null}

@@ -32,10 +32,11 @@ const Surface = styled.article`
     button:disabled { cursor: default; opacity: .5; }
     ${p => p.$list && css`
         flex-direction: row;
+        flex: 0 0 auto;
         height: 84px;
         min-height: 84px;
         @media (max-width: 1100px) { height: 112px; min-height: 112px; }
-        @media (max-width: 650px) { height: 184px; min-height: 184px; }
+        @media (max-width: 650px) { height: auto; min-height: 214px; }
     `}
 `
 const Preview = styled.div`
@@ -47,6 +48,7 @@ const Preview = styled.div`
         height: 100%;
         flex: 0 0 148px;
         @media (max-width: 900px) { width: 124px; flex-basis: 124px; }
+        @media (max-width: 650px) { width: 112px; flex-basis: 112px; height: auto; align-self: stretch; }
     `}
 `
 const MapPreview = styled.div`

@@ -94,6 +94,7 @@ export const RouteListPage =  () => {
     const [logger,closePageLogger] = usePageLogger(PAGE_ID,pageState)
     const [state,setState] = useState({})
     const [showFreeRideNA, setShowFreeRideNA] = useState(false)
+    const [activeDetail, setActiveDetail] = useState(null)
     const [initialized,setInitialized] = useState(false)
 
     const ref = useRef()
@@ -205,7 +206,7 @@ export const RouteListPage =  () => {
             return
 
         logger.logEvent({message:'item seleced', title:card.getDisplayProperties()?.title, type:card.getCardType(), eventSource:'user' })
-        openDialog (RouteDetailsDialog, {onStart,onAddWorkout,card})
+        setActiveDetail({ type: 'route', card })
     }
 
     // single entry point for deleting a route from the list (hover delete icon)
@@ -287,7 +288,7 @@ export const RouteListPage =  () => {
             logger.logEvent({message:'error', fn:'onFreeRide', error:'free ride card not found'})
             return
         }
-        openDialog( FreeRideSettingsDialog, { onStart, card } )
+        setActiveDetail({ type: 'freeRide', card })
     }
 
     const onImportRoutes = () => {
@@ -334,27 +335,52 @@ export const RouteListPage =  () => {
         displayType, sortOrder, filtersExpanded, listKey
     }
 
+    const closeDetail = useCallback(() => {
+        setActiveDetail(null)
+    }, [])
+
     return (
     <ErrorBoundary history>
-        <RouteListScreen {...screenProps}
-            onChangeFilter={onChangeFilter}
-            onRemoveFilter={onRemoveFilter}
-            onClearPanelFilters={onClearPanelFilters}
-            onClearAllFilters={onClearAllFilters}
-            onToggleFilters={onToggleFilters}
-            onSortOrderChanged={onSortOrderChanged}
-            onDisplayTypeSelected={onDisplayTypeSelected}
-            onSelect={onSelect}
-            onDelete={onDelete}
-            onRetryImport={onRetryImport}
-            onDeleteImport={onDeleteImport}
-            onFreeRide={onFreeRide}
-            onImportRoutes={onImportRoutes}
-            onImportFiles={onImportFiles}
-            closePage={closePage}
-        />
+        {activeDetail?.type === 'route' ? (
+            <RouteDetailsDialog
+                inShell
+                shellSelected='routes'
+                backLabel='Routes'
+                closePage={closePage}
+                card={activeDetail.card}
+                onStart={(settings) => { setActiveDetail(null); onStart(settings) }}
+                onAddWorkout={(settings) => { setActiveDetail(null); onAddWorkout(settings) }}
+                onCancel={closeDetail}
+            />
+        ) : activeDetail?.type === 'freeRide' ? (
+            <FreeRideSettingsDialog
+                inShell
+                closePage={closePage}
+                card={activeDetail.card}
+                onStart={(settings) => { setActiveDetail(null); onStart(settings) }}
+                onCancel={closeDetail}
+            />
+        ) : (
+            <RouteListScreen {...screenProps}
+                onChangeFilter={onChangeFilter}
+                onRemoveFilter={onRemoveFilter}
+                onClearPanelFilters={onClearPanelFilters}
+                onClearAllFilters={onClearAllFilters}
+                onToggleFilters={onToggleFilters}
+                onSortOrderChanged={onSortOrderChanged}
+                onDisplayTypeSelected={onDisplayTypeSelected}
+                onSelect={onSelect}
+                onDelete={onDelete}
+                onRetryImport={onRetryImport}
+                onDeleteImport={onDeleteImport}
+                onFreeRide={onFreeRide}
+                onImportRoutes={onImportRoutes}
+                onImportFiles={onImportFiles}
+                closePage={closePage}
+            />
+        )}
         <DialogLauncher ref={ref}/>
-        <ScheduledWorkoutPrompt />
+        {!activeDetail ? <ScheduledWorkoutPrompt /> : null}
         { showFreeRideNA && <FreeRideNotAvailable onClose={ ()=>{setShowFreeRideNA(false)}} />}
         {importDialogOpen ? <ImportRoutesDialog onClose={onCloseImportDialog}/> : null}
     </ErrorBoundary>)

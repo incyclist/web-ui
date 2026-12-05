@@ -3,33 +3,46 @@ import styled from 'styled-components';
 import { AppThemeProvider } from '../../../theme';
 
 const Active = styled.li`
-    background: ${props => props.theme?.navbar?.selected?.background||props.theme?.list?.selected?.background};
-    color: ${props => props.theme?.navbar?.selected?.text||props.theme?.list?.selected.text};
-    display: inline-block;
+    background: ${props => props.theme?.shell?.activeBackground || 'rgba(221, 153, 51, 0.16)'};
+    color: ${props => props.theme?.detail?.text || '#f7f5fa'};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     list-style: none;
-    margin-bottom: 0px;
-    padding: 0vh 1vw;
-    font-size: 2.2vh;
-    height: 6.66vh; // 11/12 of 80%
-    line-height: 6.66vh; // 11/12 of 80%
-    vertical-align:center;
+    margin-bottom: -1px;
+    padding: 0 18px;
+    font-size: 14px;
+    font-weight: 650;
+    height: 48px;
+    border-bottom: 2.5px solid ${props => props.theme?.colors?.primaryButton || '#dd9933'};
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
 `
 
 const Inactive = styled.li`
-    background: ${props => props.theme?.navbar?.normal?.background||props.theme?.list?.normal?.background};
-    color: ${props => props.theme?.navbar?.normal?.text||props.theme?.list?.normal?.text};
-    display: inline-block;
+    background: transparent;
+    color: ${props => props.theme?.detail?.subtleText || '#bfb6ce'};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     list-style: none;
-    margin-bottom: 0px;
-    padding: 0 1vw;
-    font-size: 2.2vh;
-    height: 6.66vh; // 11/12 of 80%
-    line-height: 6.66vh; // 11/12 of 80%
-    vertical-align:center;
+    margin-bottom: -1px;
+    padding: 0 18px;
+    font-size: 14px;
+    font-weight: 500;
+    height: 48px;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: background-color 150ms ease, color 150ms ease;
 
     &:hover {
-      background: ${props => props.theme?.navbar?.hover?.background||props.theme?.list?.hover?.background};
-      color: ${props => props.theme?.navbar?.hover?.text||props.theme?.list?.hover?.text};  
+      background: ${props => props.theme?.shell?.hoverBackground || 'rgba(255, 255, 255, 0.08)'};
+      color: #ffffff;
     }
 `
 

@@ -270,35 +270,41 @@ export const RideSettingsView = ( props)=> {
                 { (rideMode===undefined && (legacyRideMode===undefined|| legacyRideMode!==RIDE_MODES.VIDEO))
                    || (rideMode==='Free-Ride' || rideMode==='GPX')
                    || !isRide  ? 
-                <Row>
-                    <Column width="15ch">
+                <Row style={{ flexWrap: 'wrap', gap: '8px 12px', alignItems: 'flex-start', marginBottom: '12px' }}>
+                    <Column width="15ch" style={{ flexShrink: 0 }}>
                     <Text>View Preference</Text>
                     </Column>
-                    <Column>
-                    <div>
-                        <Radio 
-                            id='ride-view-sv'
-                            checked= { rideView===RIDEVIEW.STREETVIEW}
-                            disabled={ isDisabled(RIDEVIEW.STREETVIEW) }
-                            name='streetview' 
-                            value={RIDEVIEW.STREETVIEW} onChange={ (event) => onRideViewSelected( event.target.value)}
-                        />
-                        <label htmlFor='ride-view-sv' style={labelStyle(RIDEVIEW.STREETVIEW)}>Street View</label>
-                        <Radio 
-                            id='ride-view-sat'
-                            checked= { rideView===RIDEVIEW.SATTELITE}
-                            disabled={ isDisabled(RIDEVIEW.SATTELITE) }
-                            name='satelite' 
-                            value={RIDEVIEW.SATTELITE} onChange={ (event) => onRideViewSelected( event.target.value)}
-                        />
-                        <label htmlFor='ride-view-sat' style={labelStyle(RIDEVIEW.SATTELITE)}>Satellite View</label>
-                        <Radio 
-                            id='ride-view-map'
-                            checked= { rideView===RIDEVIEW.MAP}
-                            name='satelite' 
-                            value={RIDEVIEW.MAP} onChange={ (event) => onRideViewSelected( event.target.value)}
-                        />
-                        <label htmlFor='ride-view-map'>Map</label>
+                    <Column style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', alignItems: 'center' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                            <Radio 
+                                id='ride-view-sv'
+                                checked= { rideView===RIDEVIEW.STREETVIEW}
+                                disabled={ isDisabled(RIDEVIEW.STREETVIEW) }
+                                name='streetview' 
+                                value={RIDEVIEW.STREETVIEW} onChange={ (event) => onRideViewSelected( event.target.value)}
+                            />
+                            <label htmlFor='ride-view-sv' style={labelStyle(RIDEVIEW.STREETVIEW)}>Street View</label>
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                            <Radio 
+                                id='ride-view-sat'
+                                checked= { rideView===RIDEVIEW.SATTELITE}
+                                disabled={ isDisabled(RIDEVIEW.SATTELITE) }
+                                name='satelite' 
+                                value={RIDEVIEW.SATTELITE} onChange={ (event) => onRideViewSelected( event.target.value)}
+                            />
+                            <label htmlFor='ride-view-sat' style={labelStyle(RIDEVIEW.SATTELITE)}>Satellite View</label>
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+                            <Radio 
+                                id='ride-view-map'
+                                checked= { rideView===RIDEVIEW.MAP}
+                                name='satelite' 
+                                value={RIDEVIEW.MAP} onChange={ (event) => onRideViewSelected( event.target.value)}
+                            />
+                            <label htmlFor='ride-view-map'>Map</label>
+                        </span>
                     </div>
                     {rideViewHelp ? 
                         <Hint>
@@ -310,10 +316,12 @@ export const RideSettingsView = ( props)=> {
                 }
                 { showMapsKey  ? 
                     <>
-                    <Row> 
-                        <EditText label='Maps API Key'  labelPosition='before' labelWidth='15ch' maxLength={39}
-                            validate={validateMapsApiKey} value={mapsApiKey} noLog onValueChange={onMapsApiKeyChanged}
-                            autoFocus={focusMapsKey} mask={maskGoogleMapsKey} />
+                    <Row style={{ flexWrap: 'wrap', alignItems: 'center', gap: '8px', maxWidth: '640px', width: '100%' }}> 
+                        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                            <EditText modern inputWidth='100%' label='Maps API Key' labelPosition='before' labelWidth='15ch' maxLength={39}
+                                validate={validateMapsApiKey} value={mapsApiKey} noLog onValueChange={onMapsApiKeyChanged}
+                                autoFocus={focusMapsKey} mask={maskGoogleMapsKey} />
+                        </div>
                         <MapsApiKeyInfo />
                     </Row>
                     <HintIndent>
@@ -343,16 +351,16 @@ export const RideSettingsView = ( props)=> {
                         <Row> 
                             <Header>Video</Header> 
                         </Row>
-                        <CheckBox label='Play video sound' value={videoSound} onValueChange={onVideoSoundChanged} />
+                        <CheckBox label='Play video sound' innerMargin='8px' value={videoSound} onValueChange={onVideoSoundChanged} />
                     </>
                     : null }
 
     
                 { coachSupported ? <div> <Header>Coach(es)</Header> </div>: null}
                 { coachSupported ? 
-                    <div style={{width:'50vw' }}> 
+                    <div style={{ width: 'min(560px, 100%)' }}> 
                         <DynamicCoachList  onUpdate={onCoachEditDone} /> 
-                        <Button fontSize='1.6vh' height='3.2vh' onClick={onAddCoach}>Add Coach</Button>
+                        <Button responsive shape='rounded' size='small' outline no3D onClick={onAddCoach}>Add Coach</Button>
                     </div>
                     : 
                     null

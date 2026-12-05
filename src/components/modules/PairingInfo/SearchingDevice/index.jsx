@@ -8,23 +8,30 @@ const style  = AppTheme.get().devices;
 
 const Container = styled.div`
     display: flex;
-    position:relative;
+    position: relative;
     flex-direction: column;
     box-sizing: border-box;
-    background: ${style.searching.background};
+    background: rgba(28, 24, 36, 0.84);
+    border: 1px solid #3a3248;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     ${props => tileSize(props.$compact)}
-    top:0;
-    left:0;
-    bottom:0;
-    right:0;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
     padding: 0;
     margin: 0;
-    overflow: none;
-    transition: all 0.2s;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
     &:hover {
-        box-shadow: 0px 5px 10px 0px rgba(0, 0, 0, 1)
+        border-color: #dd9933;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     ${hoverFrame}
+    @media (prefers-reduced-motion: reduce) { transition: none; }
 `
 const Status = styled.div`
     position: absolute;

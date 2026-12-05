@@ -5,7 +5,7 @@ import { Button, Center, Loader, PageTitle, Text, Tooltip } from "../../componen
 import { Column, Row } from "../../components/atoms/layout/View"
 import { BikeIcon } from "../../components/atoms/Icons/BikeIcon"
 import { ImportIcon } from "../../components/atoms/Icons/ImportIcon"
-import { NavigationBar } from "../../components/molecules/NavigationBar"
+import { AppShell } from "../../components/molecules/AppShell"
 import { Dropzone } from "../../components/molecules"
 import { RoutesTable } from "../../components/modules/Search/RoutesTable"
 import { RouteTiles } from "../../components/modules/Search/RouteTiles"
@@ -35,12 +35,14 @@ const ContentArea = styled(Column)`
     min-width: 0;
     user-select:none;
     height: 100%;
-    padding-left:${CONTENT_PADDING/2}px;
-    padding-right: ${CONTENT_PADDING/2}px;
+    padding: 8px 20px 0 20px;
     overflow-y: hidden;
     overflow-x: hidden;
     box-sizing: border-box;
     position: relative;
+    @media (max-width: 650px) {
+        padding: 8px 12px 0 12px;
+    }
 `
 
 // page-level drop overlay - the existing Dropzone molecule, relocated to cover the
@@ -112,12 +114,15 @@ const TitleCell = styled.div`
     ${props => props.$stacked ? 'width: 100%;' : 'white-space: nowrap;'}
 `
 
-// header buttons are never truncated or collapsed to icon-only, they stack instead
 const HeaderButtonContent = styled.span`
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
+    gap: 6px;
     flex-shrink: 0;
+    @media (max-width: 520px) {
+        font-size: 12px;
+        gap: 4px;
+    }
 `
 
 const ListArea = styled.div`
@@ -233,14 +238,14 @@ const useElementWidth = (ref) => {
 
 const FreeRideButton = ({onClick}) => (
     <Tooltip text={FREE_RIDE_TOOLTIP}>
-        <Button id='freeRide' outline no3D margin='0' onClick={onClick}>
-            <HeaderButtonContent><BikeIcon width='1.9em' height='1.25em' color='currentColor'/>Free Ride</HeaderButtonContent>
+        <Button id='freeRide' outline no3D responsive shape='rounded' margin='0' onClick={onClick}>
+            <HeaderButtonContent><BikeIcon width='18px' height='14px' color='currentColor'/>Free Ride</HeaderButtonContent>
         </Button>
     </Tooltip>
 )
 
 const ImportRoutesButton = ({onClick}) => (
-    <Button id='importRoutes' outline no3D margin='0' onClick={onClick}>
+    <Button id='importRoutes' outline no3D responsive shape='rounded' margin='0' onClick={onClick}>
         <HeaderButtonContent><ImportIcon/>Import Routes</HeaderButtonContent>
     </Button>
 )
@@ -412,71 +417,66 @@ export const RouteListScreen = ({
     }
 
     return (
-        <MainPage >
-            <View >
-                <NavigationBar closePage={closePage} selected='routes' hotkeysDisabled={fieldFocused}/>
+        <AppShell
+            selected='routes'
+            title='Routes'
+            closePage={closePage}
+            hotkeysDisabled={fieldFocused}
+            actions={
+                <>
+                    <FreeRideButton onClick={onFreeRide} />
+                    <ImportRoutesButton onClick={onImportRoutes} />
+                </>
+            }
+        >
+            <ContentArea ref={contentRef} className='route-list-page' onFocusCapture={onFocusCapture} onBlurCapture={onBlurCapture}
+                onDragEnterCapture={onContentDragEnterCapture} onDragOverCapture={onContentDragOverCapture}
+                onDragLeaveCapture={onContentDragLeaveCapture} onDropCapture={onContentDropCapture}>
+                <RouteListToolbar ref={searchRef}
+                    title={filters?.title}
+                    chips={chips}
+                    filtersExpanded={filtersExpanded}
+                    countText={loading ? undefined : countText}
+                    sortOrder={sortOrder}
+                    sortOptions={SORT_OPTIONS}
+                    displayType={displayType}
+                    onDisplayTypeSelected={onDisplayTypeSelected}
+                    onTitleChange={onTitleChange}
+                    onToggleFilters={onToggleFilters}
+                    onRemoveFilter={onRemoveFilter}
+                    onClearFilters={onClearPanelFilters}
+                    onSortOrderChange={onSortOrderChanged}
+                />
 
-                <ContentArea ref={contentRef} className='route-list-page' onFocusCapture={onFocusCapture} onBlurCapture={onBlurCapture}
-                    onDragEnterCapture={onContentDragEnterCapture} onDragOverCapture={onContentDragOverCapture}
-                    onDragLeaveCapture={onContentDragLeaveCapture} onDropCapture={onContentDropCapture}>
-                    <HeaderLayout className='route-list-header' $stacked={stackHeader} data-header-layout={stackHeader ? 'stacked' : 'grid'}>
-                        <HeaderSlot className='route-list-free-ride' ref={freeRideRef} $area='free'>
-                            <FreeRideButton onClick={onFreeRide} />
-                        </HeaderSlot>
-                        <TitleCell className='route-list-title' ref={titleRef} $stacked={stackHeader}>
-                            <PageTitle>Routes</PageTitle>
-                        </TitleCell>
-                        <HeaderSlot className='route-list-import' ref={importRef} $area='import' $end>
-                            <ImportRoutesButton onClick={onImportRoutes} />
-                        </HeaderSlot>
-                    </HeaderLayout>
+                {filtersExpanded ?
+                    <RouteFilterPanel filters={filters} units={units}
+                        countries={countries} contentTypes={contentTypes} routeTypes={routeTypes} routeSources={routeSources} routeSourceLabels={routeSourceLabels}
+                        onChange={onChangeFilter} singleColumn={singleColumnFilters} />
+                    : null}
 
-                    <RouteListToolbar ref={searchRef}
-                        title={filters?.title}
-                        chips={chips}
-                        filtersExpanded={filtersExpanded}
-                        countText={loading ? undefined : countText}
-                        sortOrder={sortOrder}
-                        sortOptions={SORT_OPTIONS}
-                        displayType={displayType}
-                        onDisplayTypeSelected={onDisplayTypeSelected}
-                        onTitleChange={onTitleChange}
-                        onToggleFilters={onToggleFilters}
-                        onRemoveFilter={onRemoveFilter}
-                        onClearFilters={onClearPanelFilters}
-                        onSortOrderChange={onSortOrderChanged}
-                    />
+                {activeImports.length>0 ?
+                    <PinnedArea className='pinned-imports'>
+                        {activeImports.map( (card,idx) => (
+                            <ActiveImportRow key={card.getId?.() ?? idx} card={card} onRetry={onRetryImport} onDelete={onDeleteImport} />
+                        ))}
+                    </PinnedArea>
+                    : null}
 
-                    {filtersExpanded ?
-                        <RouteFilterPanel filters={filters} units={units}
-                            countries={countries} contentTypes={contentTypes} routeTypes={routeTypes} routeSources={routeSources} routeSourceLabels={routeSourceLabels}
-                            onChange={onChangeFilter} singleColumn={singleColumnFilters} />
-                        : null}
+                <ListArea ref={listRef} className='route-list-scroll'>
+                    {renderList()}
+                </ListArea>
 
-                    {activeImports.length>0 ?
-                        <PinnedArea className='pinned-imports'>
-                            {activeImports.map( (card,idx) => (
-                                <ActiveImportRow key={card.getId?.() ?? idx} card={card} onRetry={onRetryImport} onDelete={onDeleteImport} />
-                            ))}
-                        </PinnedArea>
-                        : null}
-
-                    <ListArea ref={listRef} className='route-list-scroll'>
-                        {renderList()}
-                    </ListArea>
-
-                    {dragActive ?
-                        <DropOverlay className='route-drop-overlay' width='100%' height='100%'
-                            multiple filters={DEFAULT_FILTERS} onDrop={onOverlayDrop}
-                            text={
-                                <>
-                                    <DropOverlayTitle>{DROP_OVERLAY_TITLE}</DropOverlayTitle>
-                                    <DropOverlayHint>{getDropOverlayHint(dragFileCount)}</DropOverlayHint>
-                                </>
-                            } />
-                        : null}
-                </ContentArea>
-            </View>
-        </MainPage>
+                {dragActive ?
+                    <DropOverlay className='route-drop-overlay' width='100%' height='100%'
+                        multiple filters={DEFAULT_FILTERS} onDrop={onOverlayDrop}
+                        text={
+                            <>
+                                <DropOverlayTitle>{DROP_OVERLAY_TITLE}</DropOverlayTitle>
+                                <DropOverlayHint>{getDropOverlayHint(dragFileCount)}</DropOverlayHint>
+                            </>
+                        } />
+                    : null}
+            </ContentArea>
+        </AppShell>
     )
 }

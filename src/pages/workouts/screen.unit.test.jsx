@@ -4,7 +4,17 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { WorkoutsScreen } from './screen'
 
 vi.mock('../../components/molecules/MainPage', () => ({ default: ({ children }) => <div>{children}</div> }))
-vi.mock('../../components/molecules/NavigationBar', () => ({ NavigationBar: () => null }))
+vi.mock('../../components/molecules/AppShell', () => ({
+    AppShell: ({ title, actions, children }) => (
+        <div>
+            <div className='workouts-header'>
+                <span>{title}</span>
+                {actions}
+            </div>
+            {children}
+        </div>
+    )
+}))
 vi.mock('../../hooks/ui/useKey', () => ({ useKey: () => {} }))
 
 // Dropzone relies on native drag/drop internals that jsdom lacks - stubbed so a test can hand over a drop
