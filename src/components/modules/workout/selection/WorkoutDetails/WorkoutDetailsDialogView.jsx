@@ -44,25 +44,6 @@ const SectionLabel = styled.h2`
 
 const CategoryWrap = styled.div`
     width: 100%;
-
-    /* ensure WorkoutCategorySelect's native select inherits dark Phase 2 surface */
-    select {
-        box-sizing: border-box;
-        height: 40px;
-        min-width: 150px;
-        max-width: 100%;
-        padding: 0 12px;
-        border-radius: 8px;
-        border: 1px solid ${p => p.theme?.input?.border ?? '#5c506a'};
-        background: ${p => p.theme?.input?.background ?? '#16131d'};
-        color: ${p => p.theme?.input?.text ?? '#f7f5fa'};
-        font-family: inherit;
-        font-size: 14px;
-    }
-    option {
-        background: #1c1824;
-        color: #f7f5fa;
-    }
 `
 
 const StandaloneFrame = styled.div`

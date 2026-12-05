@@ -8,13 +8,16 @@ import { copyPropsExcluding } from "../../../../utils/props"
 const View = styled(Row)`
     padding-bottom: ${props => props.$modern ? '0' : '1vh'};
     ${props => props.$modern && css`
-        width: 100%;
-        min-height: 44px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-direction: ${props.$stacked ? 'column' : 'row'};
-        align-items: ${props.$stacked ? 'stretch' : 'center'};
+        && {
+            display: flex;
+            width: 100%;
+            min-height: 44px;
+            justify-content: space-between;
+            gap: 12px;
+            flex-direction: ${props.$stacked ? 'column' : 'row'};
+            align-items: ${props.$stacked ? 'stretch' : 'center'};
+            padding: 0;
+        }
     `}
 `
 
@@ -22,20 +25,16 @@ const Select = styled.select`
     width:${props => props.width || '10vw'};
     ${props => props.$modern && css`
         box-sizing: border-box;
-        width: ${props.$selectWidth || '180px'};
+        width: ${props.$selectWidth || '164px'};
         max-width: 100%;
         min-width: 0;
-        height: 40px;
-        line-height: 38px;
-        padding: 0 32px 0 12px;
+        height: auto;
+        min-height: 0;
+        line-height: 1.4;
+        padding: 9px 12px;
         border-radius: 8px;
         border: 1px solid ${props.theme?.input?.border ?? '#5c506a'};
         background-color: ${props.theme?.input?.background ?? '#16131d'};
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23bfb6ce' d='M2.5 4.25L6 7.75l3.5-3.5z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 10px center;
-        appearance: none;
-        -webkit-appearance: none;
         color: ${props.theme?.input?.text ?? '#f7f5fa'};
         font-family: inherit;
         font-size: 14px;
