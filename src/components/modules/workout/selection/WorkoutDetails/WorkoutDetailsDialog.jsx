@@ -8,7 +8,7 @@ import { WorkoutDetailsDialogView } from "./WorkoutDetailsDialogView"
  *
  * @param id  id of the workout (or scheduled entry) to be shown
  */
-export const WorkoutDetailsDialog = ({ id }) => {
+export const WorkoutDetailsDialog = ({ id, inShell = false, closePage }) => {
 
     const service = getWorkoutListPageService()
     const [details, setDetails] = useState(() => service.getWorkoutDetailsProps(id))
@@ -35,6 +35,8 @@ export const WorkoutDetailsDialog = ({ id }) => {
 
     return <WorkoutDetailsDialogView
         {...details}
+        inShell={inShell}
+        closePage={closePage}
         onStart={() => service.onStartFromDetails(id)}
         onCancel={() => service.onCloseDetails()}
         onDelete={onDelete}

@@ -68,6 +68,57 @@ const cardTokens = {
     textShadow: 'rgba(0, 0, 0, 0.65)',
 }
 
+const shellTokens = {
+    surface: 'rgba(20, 16, 30, 0.82)',
+    surfaceSolid: '#171321',
+    border: '#3a3248',
+    text: '#f7f5fa',
+    mutedText: '#bfb6ce',
+    activeBackground: 'rgba(221, 153, 51, 0.16)',
+    activeText: '#f7f5fa',
+    activeIndicator: base.primaryButton,
+    hoverBackground: 'rgba(255, 255, 255, 0.09)',
+    hoverText: '#ffffff',
+    menuBarHeight: '56px',
+    navRailWidth: '80px',
+    navRailCompactWidth: '72px',
+    bottomBarHeight: '64px',
+}
+
+const detailTokens = {
+    surface: 'rgba(22, 18, 32, 0.88)',
+    panelBackground: 'linear-gradient(180deg, rgba(44, 14, 38, 0.62) 0%, rgba(24, 16, 48, 0.72) 100%)',
+    stageBackground: '#252330',
+    border: '#3a3248',
+    divider: 'rgba(255, 255, 255, 0.10)',
+    text: '#f7f5fa',
+    subtleText: '#bfb6ce',
+    mutedText: '#a99db9',
+}
+
+const inputTokens = {
+    background: '#16131d',
+    border: '#5c506a',
+    focusBorder: base.hover,
+    text: '#f7f5fa',
+    placeholder: '#a99db9',
+    disabledBackground: 'rgba(255, 255, 255, 0.05)',
+}
+
+const overlayTokens = {
+    scrim: 'rgba(8, 6, 14, 0.68)',
+    surface: 'rgba(22, 18, 32, 0.96)',
+}
+
+const statusTokens = {
+    danger: '#e5534b',
+    dangerText: '#f7a19c',
+    dangerHoverBackground: 'rgba(229, 83, 75, 0.18)',
+    connected: '#8dc100',
+    searching: '#dd9933',
+    offline: '#e5534b',
+}
+
 const _default = {
     title: {
         background:  "white",
@@ -159,6 +210,11 @@ const _default = {
         color: 'blue'
     },
     card: cardTokens,
+    shell: shellTokens,
+    detail: detailTokens,
+    input: inputTokens,
+    overlay: overlayTokens,
+    status: statusTokens,
     colors: base
 }
 
@@ -282,6 +338,11 @@ export const newUITheme = {
     url: {
         color: 'cyan'
     },
+    shell: shellTokens,
+    detail: detailTokens,
+    input: inputTokens,
+    overlay: overlayTokens,
+    status: statusTokens,
     colors: base,
 }
 

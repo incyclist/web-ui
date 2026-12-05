@@ -8,44 +8,43 @@ const ACCENT = '#dd9933'
 const HOVER = '#8dc100'
 
 const Chip = styled.div`
-    display: flex;
+    display: inline-flex;
     align-items: center;
     align-self: flex-start;
     box-sizing: border-box;
     width: fit-content;
     max-width: 100%;
-    height: 3.6vh;
-    min-height: 3.6vh;
-    border-radius: 1.8vh;
+    min-height: 40px;
+    border-radius: 10px;
     border: 1px solid ${ACCENT};
-    background: rgba(221, 153, 51, 0.18);
-    margin: ${props => `1vh ${props.$margin ?? 0}`};
-    padding: 0 0.3vh 0 1.2vh;
-    font-size: 1.8vh;
+    background: rgba(221, 153, 51, 0.16);
+    margin: ${props => props.$margin !== undefined ? props.$margin : '0'};
+    padding: 4px 6px 4px 14px;
+    font-size: 14px;
     font-weight: 600;
-    color: ${props => props.theme?.dialogContent?.text ?? 'white'};
+    color: ${props => props.theme?.detail?.text ?? props.theme?.dialogContent?.text ?? '#f7f5fa'};
 
     button {
         color: inherit;
-        border-radius: 50%;
+        border-radius: 8px;
         flex-shrink: 0;
         float: none;
         cursor: pointer;
         align-items: center;
         justify-content: center;
-        margin-left: 0.4vh;
+        margin-left: 6px;
     }
     button:hover {
-        background: none;
+        background: rgba(255, 255, 255, 0.08);
         color: ${HOVER};
     }
     button:focus-visible {
-        outline: 2px solid white;
+        outline: 2px solid ${HOVER};
         outline-offset: 1px;
     }
     button svg {
-        width: 1.8vh;
-        height: 1.8vh;
+        width: 16px;
+        height: 16px;
     }
 `
 
@@ -59,7 +58,8 @@ const Text = styled.span`
 
 const Prefix = styled.span`
     flex-shrink: 0;
-    margin-right: 0.6vh;
+    margin-right: 6px;
+    color: ${ACCENT};
 `
 
 const Close = (props) => {

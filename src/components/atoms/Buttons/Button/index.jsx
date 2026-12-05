@@ -108,7 +108,8 @@ const Btn = styled.button`
     color: ${props => getTextColor(props)};
     height: ${props => getHeight(props)};
     opacity: ${props => props.disabled ? '0.5' : '1'};
-    transition: all 0.2s;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+    @media (prefers-reduced-motion: reduce) { transition: none; }
 
     &:hover {
         background: ${props => (props.disabled ? getButtonColor(props) : props.theme?.button?.hover?.background ?? buttonTheme.hover.background)};
@@ -121,22 +122,44 @@ const Btn = styled.button`
     }
 
     ${props => props.outline ? outlineStyle : ''}
+    ${props => props.$danger && css`
+        background: transparent;
+        color: ${props.theme?.status?.dangerText ?? '#f7a19c'};
+        border: 1px solid ${props.theme?.status?.danger ?? '#e5534b'};
+        &:hover {
+            background: ${props.disabled ? 'transparent' : (props.theme?.status?.dangerHoverBackground ?? 'rgba(229, 83, 75, 0.18)')};
+            border: 1px solid ${props.theme?.status?.danger ?? '#e5534b'};
+            color: #ffffff;
+            box-shadow: none;
+        }
+    `}
+    ${props => props.$ghost && css`
+        background: rgba(255, 255, 255, 0.06);
+        color: ${props.theme?.detail?.text ?? '#f7f5fa'};
+        border: 1px solid ${props.theme?.card?.actionBorder ?? '#5c506a'};
+        &:hover {
+            background: ${props.disabled ? 'rgba(255, 255, 255, 0.06)' : (props.theme?.button?.hover?.background ?? '#8dc100')};
+            border: 1px solid ${props.disabled ? (props.theme?.card?.actionBorder ?? '#5c506a') : (props.theme?.button?.hover?.background ?? '#8dc100')};
+            color: #ffffff;
+            box-shadow: none;
+        }
+    `}
     ${props => props.$responsive && css`
         display: inline-flex;
         float: none;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
         box-sizing: border-box;
-        height: ${props.size === 'small' ? '32px' : '38px'};
-        min-height: ${props.size === 'small' ? '32px' : '38px'};
+        height: ${props.size === 'small' ? '34px' : props.size === 'large' ? '44px' : '38px'};
+        min-height: ${props.size === 'small' ? '34px' : props.size === 'large' ? '44px' : '38px'};
         margin: 0;
-        padding: 0 12px;
+        padding: ${props.size === 'large' ? '0 18px' : '0 14px'};
         border-radius: ${props.$shape === 'pill' ? '999px' : props.$shape === 'rounded' ? '8px' : '4px'};
-        font-size: ${props.size === 'small' ? '12px' : '13px'};
+        font-size: ${props.size === 'small' ? '12px' : props.size === 'large' ? '14px' : '13px'};
         font-weight: 650;
         line-height: 1;
-        &:hover { border-width: 1px; border-color: transparent; box-shadow: none; }
+        &:hover { border-width: 1px; box-shadow: none; }
         &:focus-visible { outline: 3px solid ${props.theme?.button?.hover?.background ?? buttonTheme.hover.background}; outline-offset: 2px; }
     `}
 `
@@ -222,7 +245,7 @@ export const Button = ( props )=>{
     },[])
     
     
-    const reserved = ['type','className','style','onClick','text','children','longPressDelay','primary','secondary','responsive','shape'];
+    const reserved = ['type','className','style','onClick','text','children','longPressDelay','primary','secondary','responsive','shape','danger','ghost'];
     const filtered = copyPropsExcluding( props, reserved)
 
     const primary = (props.primary??false).toString()
@@ -240,6 +263,8 @@ export const Button = ( props )=>{
             no3D={no3D}
             $responsive={props.responsive}
             $shape={props.shape}
+            $danger={props.danger}
+            $ghost={props.ghost}
             {...elementProps}
             >
             {text}

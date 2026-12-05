@@ -99,10 +99,19 @@ export const WorkoutGraphView = (props) => {
             const dashBoardMode = props.dashboard || false;
             const showDetails = props.showDetails || !dashBoardMode;
 
-            const margin = dashBoardMode ? {left:0,right:0,top:0,bottom:0} : props.margin || { left: width/80, right:60*width/800,  top: height/80, bottom: 60*height/600} ;
-            const fontSize = 11*margin.bottom/40;
-            const style = {fontSize};
-            let {enableZoom,scheme='light',ftp} = props??{};
+            const margin = dashBoardMode
+                ? { left: 0, right: 0, top: 0, bottom: 0 }
+                : props.margin || {
+                    left: Math.max(8, width / 80),
+                    right: Math.max(38, 60 * width / 800),
+                    top: Math.max(8, height / 80),
+                    bottom: Math.max(28, 60 * height / 600),
+                }
+            const fontSize = Math.max(10, 11 * margin.bottom / 40)
+            let { enableZoom, scheme = 'light', ftp } = props ?? {}
+            const style = scheme === 'dark'
+                ? { fontSize, text: { fill: '#bfb6ce' }, line: { stroke: 'rgba(255,255,255,0.22)' } }
+                : { fontSize }
 
             return {width,height,margin,style,enableZoom,showMarker,showDetails,dashBoardMode,scheme,ftp}
         } catch  {

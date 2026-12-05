@@ -19,51 +19,71 @@ const Container = styled.div`
     justify-content: center;
     align-items: center;
     text-align: center;
-    background:none;
+    padding: 12px;
+    box-sizing: border-box;
+    background: ${props => props.theme?.overlay?.scrim || 'rgba(8, 6, 14, 0.68)'};
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
 `
 
 const ModalDialog = styled.div`
     text-align: left;
     padding: 0;
     margin: 0;
+    box-sizing: border-box;
     height: ${props=> props.height};
-    min-height:${props=> props.height};
-    max-height:${props=> props.height};
+    min-height: min(${props=> props.height}, calc(100dvh - 24px));
+    max-height: calc(100dvh - 24px);
 
     width: ${props=> props.width};
-    min-width: ${props=> props.width};
-    max-width: ${props=> props.width};
-    border: ${props => props.theme.dialog.border || 'rgb(0,0,0) 1px solid'};
-    border-radius: ${props => props.theme.dialog?.borderRadius} ;
+    min-width: min(${props=> props.width}, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    border: 1px solid ${props => props.theme?.card?.border || '#3a3248'};
+    border-radius: 14px;
+    overflow: hidden;
     
-    box-shadow: 5px 5px 15px 5px #000000;
-    background: ${props => props.theme.dialog.background};
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+    background: ${props => props.theme?.overlay?.surface || props.theme.dialog.background};
     color: ${props => props.theme.dialog.text};
     ${props => scrollbarVars(props.$scrollbar)}
+
+    @media (max-width: 650px) {
+        width: calc(100vw - 24px);
+        min-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+    }
 `;
 
 export const TitleBar = styled.div`
-    text-align: center ;
-    text-transform: uppercase;
-    font-family: "Roboto", "Arial", sans-serif, bold;
-    font-size:  3vh;
+    text-align: center;
+    font-family: inherit;
+    font-size: clamp(16px, 2.2vh, 22px);
+    font-weight: 650;
+    letter-spacing: -0.01em;
     width: 100%;
-    height: 6.66vh;     // 1/12 of 80%
+    height: 6.66vh;
+    min-height: 48px;
     background-color: ${props => props.theme.title.background};
     color: ${props=>props.theme.title.text};
-    display: inline-table;
+    border-bottom: 1px solid ${props => props.theme?.detail?.divider || 'rgba(255, 255, 255, 0.1)'};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    box-sizing: border-box;
 `;
 
 const ContainerArea = styled.div`
     width: 100%;
-    height: ${props => props.$fullsize ? '100%' : 'calc(100% - 6.66vh);'};
-    padding:0;
+    height: ${props => props.$fullsize ? '100%' : 'calc(100% - max(48px, 6.66vh))'};
+    padding: 0;
 `;
 
 const Text = styled.span`
     margin: 0;
-    position: relative;
-    top: 1.83vh;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 `;
 
 export function Title(props) {

@@ -54,8 +54,8 @@ export const SettingsDialogView = ({onOK, onCoachesChanged, onSettingsChanged, n
                 <SupportArea label='Support' />                 
             </Tabs>
 
-            <ButtonBar justify='center'>
-                <Button height={'5vh'} primary={false} text='OK' onClick={onOK} />
+            <ButtonBar justify='center' height='64px'>
+                <Button responsive shape='rounded' size='large' primary no3D text='OK' onClick={onOK} />
             </ButtonBar> 
         </Dialog>
         </AppThemeProvider>

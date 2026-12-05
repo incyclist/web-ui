@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import MainPage from '../../components/molecules/MainPage';
+import { AppShell } from '../../components/molecules/AppShell';
 import {PageTitle} from '../../components/atoms/Title';
 import styled, { css } from 'styled-components';
 import { ConflictStepDialog, PairingHelperPanel, PairingStatusLine, SearchingDevice, SelectedDevice } from '../../components/modules/PairingInfo';
@@ -101,11 +102,19 @@ const BottomRow = styled.div`
     justify-content: center;
     padding-top: 6vh;
     padding-bottom: 4vh;
+    ${props => (!props.$compact && props.$inShell) ? 'padding-left: 11.5vw; padding-right: 1vw; box-sizing: border-box;' : ''}
     >* {
-        margin-right: 5vw;
+        margin-right: 4vw;
     }
     ${props => props.$compact ? compactRow : ''}
     ${props => props.$compact ? 'min-height: 22vh; padding-top: 4vh; padding-bottom: 3vh;' : ''}
+    @media (max-width: 780px) {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 36px 12px 16px 12px;
+        min-height: auto;
+        >* { margin-right: 0; }
+    }
 `
 
 const TopRow = styled.div`
@@ -116,11 +125,19 @@ const TopRow = styled.div`
     justify-content: center;
     padding-top: 7vh;
     padding-bottom: 4vh;
+    ${props => (!props.$compact && props.$inShell) ? 'padding-left: 11.5vw; padding-right: 1vw; box-sizing: border-box;' : ''}
     >* {
         margin-right: 4vw;
     }
     ${props => props.$compact ? compactRow : ''}
     ${props => props.$compact ? 'min-height: 22vh; padding-top: 5vh; padding-bottom: 3vh;' : ''}
+    @media (max-width: 780px) {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 36px 12px 16px 12px;
+        min-height: auto;
+        >* { margin-right: 0; }
+    }
 `
 
 // the title stays on top; below it, the status line, rows and buttons share the width with the helper
@@ -130,12 +147,19 @@ const Body = styled.div`
     min-height: 0;
     display: flex;
     flex-direction: row;
+    overflow-y: auto;
+    @media (max-width: 900px) {
+        flex-direction: column;
+    }
 `
 
 const Main = styled.div`
     position: relative;
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 `
 
 // from under the status line to above the button bar
@@ -144,25 +168,44 @@ const HelperSlot = styled.div`
     width: ${PANEL_WIDTH};
     margin-top: 5vh;
     margin-bottom: 11vh;
+    @media (max-width: 900px) {
+        width: calc(100% - 24px);
+        margin: 12px;
+    }
+`
+
+const FooterBar = styled.div`
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 20px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+
+    @media (max-width: 780px) {
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: center;
+        padding: 12px;
+    }
 `
 
 const Buttons = styled.div`
-    position: absolute;
-    width:100%;
-    height: 10vh;
-    bottom: 0px;
-    min-height: 10vh;
-    max-height: 10vh;
     display: flex;
     flex-direction: row;
     justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
 `
 
 const Interfaces = styled.div`
-    position: absolute;
-    bottom:1vh;
-    left:1vw;
-
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
 `
 
 // Purely a renderer of the page service's display props: tile order/role, row labels, status, helper,
@@ -174,7 +217,7 @@ const Interfaces = styled.div`
 // The panel beside the tiles only ever holds the helper. A conflict found by the search is shown in
 // the same modal dialog a pick in the Resistance list uses for its conflicts, whenever the service
 // hands one over - the service already holds it back while the helper or a device list is open.
-export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, buttons, helper, pendingConflict}) => {
+export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, buttons, helper, pendingConflict, inShell = false}) => {
 
     const ref = useRef(null);
 
@@ -209,25 +252,52 @@ export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, but
             <SearchingDevice key={idx} title={c.title} capability={c.capability} awaited={c.awaited} helpText={c.helpText?.full} footer={c.footerText?.full ?? c.emptyFooter} compact={panelShown} onClick={c.onClick} />
     }
 
-    return (
-        <MainPage className='main'>
-            <PageTitle>Devices</PageTitle>
+    const content = (
+        <>
             <Body>
                 <Main>
-                    <PairingStatusLine status={status} onLinkClick={onStatusLink} />
-                    <TopRow className='top' $compact={panelShown}>
-                        {renderRowLabel(rowLabels?.top, panelShown)}
-                        {top.map(renderTile)}
-                    </TopRow>
-                    <BottomRow className='bottom' $compact={panelShown}>
-                        {renderRowLabel(rowLabels?.bottom, panelShown)}
-                        {bottom.map(renderTile)}
-                    </BottomRow>
-                    {buttons?.length ?
-                        <Buttons>
-                            {buttons.map( (b,idx)=> <Button key={idx} height={'6vh'} width={'auto'} minWidth={'8vw'} padding={'0 1.5vw'} primary={b.primary} text={b.label} onClick={b.onClick} />)}
-                        </Buttons>
-                    : null}
+                    <div>
+                        <PairingStatusLine status={status} onLinkClick={onStatusLink} />
+                        <TopRow className='top' $compact={panelShown} $inShell={inShell}>
+                            {renderRowLabel(rowLabels?.top, panelShown)}
+                            {top.map(renderTile)}
+                        </TopRow>
+                        <BottomRow className='bottom' $compact={panelShown} $inShell={inShell}>
+                            {renderRowLabel(rowLabels?.bottom, panelShown)}
+                            {bottom.map(renderTile)}
+                        </BottomRow>
+                    </div>
+                    {(interfaces?.length || buttons?.length) ? (
+                        <FooterBar>
+                            {interfaces?.length ? (
+                                <Interfaces>
+                                    {interfaces.map((info, idx) =>
+                                        <InterfaceInfo
+                                            name={info.name} connectRetry={connectRetry} isScanning={info.isScanning} enabled={info.enabled} protocol={info.protocol} ifState={info.state} key={idx} size='40px'
+                                            onClick={info.onClick}
+                                        />
+                                    )}
+                                </Interfaces>
+                            ) : <div />}
+                            {buttons?.length ? (
+                                <Buttons>
+                                    {buttons.map((b, idx) => (
+                                        <Button
+                                            key={idx}
+                                            responsive
+                                            shape='rounded'
+                                            size='large'
+                                            no3D
+                                            primary={b.primary}
+                                            outline={!b.primary}
+                                            text={b.label}
+                                            onClick={b.onClick}
+                                        />
+                                    ))}
+                                </Buttons>
+                            ) : null}
+                        </FooterBar>
+                    ) : null}
                 </Main>
                 {panelShown ?
                     <HelperSlot>
@@ -238,17 +308,21 @@ export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, but
             {pendingConflict ?
                 <ConflictStepDialog id='PairingConflict' conflict={pendingConflict} armDelay={CONFLICT_ARM_DELAY} />
             : null}
-            {interfaces?.length ?
-                <Interfaces>
-                    { interfaces.map( (info,idx)=>
-                        <InterfaceInfo
-                            name={info.name} connectRetry={connectRetry} isScanning={info.isScanning} enabled={info.enabled} protocol={info.protocol} ifState={info.state} key={idx} size='5vh'
-                                        onClick={info.onClick}
-                                    />
-                                )}
-                </Interfaces>
-                :null}
+        </>
+    )
 
+    if (inShell) {
+        return (
+            <AppShell selected='devices' title='Devices'>
+                {content}
+            </AppShell>
+        )
+    }
+
+    return (
+        <MainPage className='main'>
+            <PageTitle>Devices</PageTitle>
+            {content}
         </MainPage>
     )
 
