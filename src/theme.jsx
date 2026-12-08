@@ -107,11 +107,11 @@ const shellTokens = {
     activeIndicator: base.primaryButton,
     hoverBackground: 'rgba(255, 255, 255, 0.11)',
     hoverText: '#ffffff',
-    menuBarHeight: 'clamp(56px, 6.2vh, 76px)',
-    navRailWidth: 'clamp(92px, 10vh, 136px)',
-    navRailCompactWidth: 'clamp(84px, 9vh, 116px)',
-    navIconSize: 'clamp(28px, 3.2vh, 42px)',
-    navLabelSize: 'clamp(13px, 1.25vh, 16px)',
+    menuBarHeight: 'clamp(52px, 5.8vh, 70px)',
+    navRailWidth: 'clamp(76px, 8.2vh, 106px)',
+    navRailCompactWidth: 'clamp(74px, 7.8vh, 96px)',
+    navIconSize: 'clamp(24px, 2.7vh, 34px)',
+    navLabelSize: 'clamp(12px, 1.12vh, 14px)',
     bottomBarHeight: '64px',
 }
 

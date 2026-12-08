@@ -348,10 +348,10 @@ export const WorkoutCardShell = ({
 
     const actions = (
         <>
-            <OpenButton responsive shape="rounded" primary no3D type="button" text={actionText}
+            <OpenButton responsive shape="rounded" size="small" primary no3D type="button" text={actionText}
                 disabled={disabled} logContext={{ title }} aria-label={actionLabel}
                 onClick={e => { e?.stopPropagation?.(); activate(e); }}>
-                <ArrowRightIcon size={16} />
+                <ArrowRightIcon size={14} />
             </OpenButton>
             {canDelete && onDelete ? (
                 <DeleteButton type="button" id="delete" aria-label={`Delete ${title || "workout"}`}

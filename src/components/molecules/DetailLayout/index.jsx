@@ -94,7 +94,11 @@ export const DetailGrid = styled.div`
     flex: 1 0 auto;
     box-sizing: border-box;
 
-    @media (max-width: 1080px) {
+    @media (max-width: 1180px) {
+        grid-template-columns: ${p => p.$singleColumn ? 'minmax(0, 1fr)' : 'minmax(0, 1.35fr) minmax(270px, 330px)'};
+    }
+
+    @media (max-width: 860px) {
         grid-template-columns: minmax(0, 1fr);
         align-items: start;
         gap: 16px;

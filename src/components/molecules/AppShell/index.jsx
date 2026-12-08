@@ -95,12 +95,12 @@ const RailCorner = styled.div`
 
 const BrandHelmet = styled.img`
     display: block;
-    height: clamp(34px, 4.2vh, 52px);
+    height: clamp(30px, 3.6vh, 44px);
     width: auto;
     object-fit: contain;
 
     @media (max-width: 650px) {
-        height: 30px;
+        height: 28px;
     }
 `
 
@@ -326,11 +326,13 @@ const NavRail = styled.nav`
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 6px;
     flex: 0 0 ${p => getTheme(p).shell.navRailWidth};
     width: ${p => getTheme(p).shell.navRailWidth};
-    padding: 14px 6px;
+    padding: 10px 4px;
     box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
     background: ${p => getTheme(p).shell.surface};
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -340,7 +342,11 @@ const NavRail = styled.nav`
     @media (max-width: 1024px) {
         flex: 0 0 ${p => getTheme(p).shell.navRailCompactWidth};
         width: ${p => getTheme(p).shell.navRailCompactWidth};
-        padding: 12px 4px;
+        padding: 8px 3px;
+    }
+    @media (max-height: 460px) {
+        gap: 3px;
+        padding: 6px 3px;
     }
     @media (max-width: 650px) {
         display: none;
@@ -353,10 +359,10 @@ const NavButton = styled.button`
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
-    min-height: clamp(64px, 7.6vh, 92px);
-    padding: 10px 4px;
+    min-height: clamp(54px, 6.4vh, 76px);
+    padding: 7px 2px;
     border: none;
     border-radius: ${p => getTheme(p).radius.control};
     background: ${p => p.$active ? getTheme(p).shell.activeBackground : 'transparent'};
@@ -364,7 +370,7 @@ const NavButton = styled.button`
     font-family: inherit;
     font-size: ${p => getTheme(p).shell.navLabelSize};
     font-weight: ${p => p.$active ? 650 : 500};
-    line-height: 1.2;
+    line-height: 1.15;
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease;
 
@@ -374,19 +380,6 @@ const NavButton = styled.button`
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-
-    ${p => p.$active && css`
-        &::before {
-            content: '';
-            position: absolute;
-            left: -6px;
-            top: 12px;
-            bottom: 12px;
-            width: 3px;
-            border-radius: 0 3px 3px 0;
-            background: ${getTheme(p).shell.activeIndicator};
-        }
-    `}
 
     &:hover {
         background: ${p => p.$active ? getTheme(p).shell.activeHoverBackground : getTheme(p).shell.hoverBackground};
@@ -462,19 +455,6 @@ const BottomTab = styled.button`
     font-weight: ${p => p.$active ? 650 : 500};
     line-height: 1.15;
     cursor: pointer;
-
-    ${p => p.$active && css`
-        &::before {
-            content: '';
-            position: absolute;
-            top: -4px;
-            left: 22%;
-            right: 22%;
-            height: 2.5px;
-            border-radius: 0 0 3px 3px;
-            background: ${getTheme(p).shell.activeIndicator};
-        }
-    `}
 
     &:focus-visible {
         outline: 2px solid ${p => getTheme(p).colors.focus};

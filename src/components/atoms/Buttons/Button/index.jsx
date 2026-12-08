@@ -148,15 +148,15 @@ const Btn = styled.button`
         float: none;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: ${props.size === 'small' ? '6px' : '8px'};
         box-sizing: border-box;
-        height: ${props.size === 'small' ? '36px' : props.size === 'large' ? '44px' : '40px'};
-        min-height: ${props.size === 'small' ? '36px' : props.size === 'large' ? '44px' : '40px'};
+        height: ${props.size === 'small' ? '34px' : props.size === 'large' ? '44px' : '38px'};
+        min-height: ${props.size === 'small' ? '34px' : props.size === 'large' ? '44px' : '38px'};
         margin: 0;
-        padding: ${props.size === 'large' ? '0 18px' : '0 14px'};
+        padding: ${props.size === 'small' ? '0 12px' : props.size === 'large' ? '0 18px' : '0 14px'};
         border-radius: ${props.$shape === 'pill' ? getTheme(props).radius.pill : props.$shape === 'rounded' ? getTheme(props).radius.control : '4px'};
-        font-size: ${props.size === 'small' ? getTheme(props).typography.label : getTheme(props).typography.body};
-        font-weight: 650;
+        font-size: ${props.size === 'small' ? 'clamp(13px, 1.25vh, 15px)' : getTheme(props).typography.body};
+        font-weight: 600;
         line-height: 1;
         &:hover {
             border-width: 1px;

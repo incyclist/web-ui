@@ -380,85 +380,6 @@ export const PairingScreen = ({ capabilities, interfaces, connectRetry, status, 
                             {bottom.map(renderTile)}
                         </BottomRow>
                     </div>
-                    {(interfaces?.length || orderedButtons.length) ? (
-                        <FooterBar>
-                            {interfaces?.length ? (
-                                <ConnectionsLine ref={connectionsRef}>
-                                    {interfaces.map((info, idx) =>
-                                        <InterfaceInfo
-                                            name={info.name}
-                                            connectRetry={connectRetry}
-                                            isScanning={info.isScanning}
-                                            enabled={info.enabled}
-                                            protocol={info.protocol}
-                                            ifState={info.state}
-                                            key={idx}
-                                            onClick={info.onClick}
-                                        />
-                                    )}
-                                    <Button
-                                        responsive
-                                        shape="rounded"
-                                        size="small"
-                                        ghost
-                                        no3D
-                                        text="Connections…"
-                                        aria-expanded={connectionsOpen}
-                                        onClick={() => setConnectionsOpen(prev => !prev)}
-                                    />
-                                    {connectionsOpen ? (
-                                        <ConnectionsPopover role="menu" aria-label="Connections">
-                                            <PopoverTitle>Connections</PopoverTitle>
-                                            {interfaces.map((info, idx) => {
-                                                const label = getInterfaceLabel(info.name)
-                                                const { dot, stateText, failed } = getInterfaceDisplayState({
-                                                    enabled: info.enabled,
-                                                    ifState: info.state,
-                                                    isScanning: info.isScanning,
-                                                })
-                                                const disabled = info.state === 'unavailable'
-                                                return (
-                                                    <PopoverRow
-                                                        key={idx}
-                                                        type="button"
-                                                        role="menuitem"
-                                                        disabled={disabled}
-                                                        onClick={() => {
-                                                            setConnectionsOpen(false)
-                                                            info.onClick?.()
-                                                        }}
-                                                    >
-                                                        <PopoverLeft>
-                                                            <PopoverDot $color={dot} aria-hidden="true" />
-                                                            <span>{label}</span>
-                                                        </PopoverLeft>
-                                                        <PopoverState $failed={failed}>{stateText}</PopoverState>
-                                                    </PopoverRow>
-                                                )
-                                            })}
-                                        </ConnectionsPopover>
-                                    ) : null}
-                                </ConnectionsLine>
-                            ) : <div />}
-                            {orderedButtons.length ? (
-                                <Buttons>
-                                    {orderedButtons.map((b, idx) => (
-                                        <Button
-                                            key={idx}
-                                            responsive
-                                            shape='rounded'
-                                            size='large'
-                                            no3D
-                                            primary={b.primary}
-                                            ghost={!b.primary}
-                                            text={b.label}
-                                            onClick={b.onClick}
-                                        />
-                                    ))}
-                                </Buttons>
-                            ) : null}
-                        </FooterBar>
-                    ) : null}
                 </Main>
 
                 {panelShown ? (
@@ -467,6 +388,86 @@ export const PairingScreen = ({ capabilities, interfaces, connectRetry, status, 
                     </HelperSlot>
                 ) : null}
             </Body>
+
+            {(interfaces?.length || orderedButtons.length) ? (
+                <FooterBar>
+                    {interfaces?.length ? (
+                        <ConnectionsLine ref={connectionsRef}>
+                            {interfaces.map((info, idx) =>
+                                <InterfaceInfo
+                                    name={info.name}
+                                    connectRetry={connectRetry}
+                                    isScanning={info.isScanning}
+                                    enabled={info.enabled}
+                                    protocol={info.protocol}
+                                    ifState={info.state}
+                                    key={idx}
+                                    onClick={info.onClick}
+                                />
+                            )}
+                            <Button
+                                responsive
+                                shape="rounded"
+                                size="small"
+                                ghost
+                                no3D
+                                text="Connections…"
+                                aria-expanded={connectionsOpen}
+                                onClick={() => setConnectionsOpen(prev => !prev)}
+                            />
+                            {connectionsOpen ? (
+                                <ConnectionsPopover role="menu" aria-label="Connections">
+                                    <PopoverTitle>Connections</PopoverTitle>
+                                    {interfaces.map((info, idx) => {
+                                        const label = getInterfaceLabel(info.name)
+                                        const { dot, stateText, failed } = getInterfaceDisplayState({
+                                            enabled: info.enabled,
+                                            ifState: info.state,
+                                            isScanning: info.isScanning,
+                                        })
+                                        const disabled = info.state === 'unavailable'
+                                        return (
+                                            <PopoverRow
+                                                key={idx}
+                                                type="button"
+                                                role="menuitem"
+                                                disabled={disabled}
+                                                onClick={() => {
+                                                    setConnectionsOpen(false)
+                                                    info.onClick?.()
+                                                }}
+                                            >
+                                                <PopoverLeft>
+                                                    <PopoverDot $color={dot} aria-hidden="true" />
+                                                    <span>{label}</span>
+                                                </PopoverLeft>
+                                                <PopoverState $failed={failed}>{stateText}</PopoverState>
+                                            </PopoverRow>
+                                        )
+                                    })}
+                                </ConnectionsPopover>
+                            ) : null}
+                        </ConnectionsLine>
+                    ) : <div />}
+                    {orderedButtons.length ? (
+                        <Buttons>
+                            {orderedButtons.map((b, idx) => (
+                                <Button
+                                    key={idx}
+                                    responsive
+                                    shape='rounded'
+                                    size='large'
+                                    no3D
+                                    primary={b.primary}
+                                    ghost={!b.primary}
+                                    text={b.label}
+                                    onClick={b.onClick}
+                                />
+                            ))}
+                        </Buttons>
+                    ) : null}
+                </FooterBar>
+            ) : null}
 
             {pendingConflict ? (
                 <ConflictStepDialog conflict={pendingConflict} armDelay={CONFLICT_ARM_DELAY} />

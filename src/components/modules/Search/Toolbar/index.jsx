@@ -12,11 +12,11 @@ const Container = styled.div`
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.8vh 1ch;
+    gap: 8px 1ch;
     width: 100%;
-    padding: 0.5vh 0 1vh 0;
+    padding: 4px 0 8px 0;
     color: white;
-    font-size: 1.8vh;
+    font-size: clamp(13px, 1.6vh, 18px);
 `
 
 const Chips = styled.div`
@@ -35,19 +35,19 @@ const ToolbarButton = styled.button`
     display: inline-flex;
     align-items: center;
     gap: 0.6ch;
-    height: 3.6vh;
-    padding: 0 1ch;
+    height: clamp(34px, 3.6vh, 42px);
+    padding: 0 12px;
     border: 1px solid rgba(255,255,255,0.4);
-    border-radius: 4px;
+    border-radius: 8px;
     background: ${props => props.$active ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'};
     color: white;
-    font-size: 1.8vh;
+    font-size: clamp(13px, 1.6vh, 18px);
     font-family: inherit;
     cursor: pointer;
     white-space: nowrap;
 
     &:hover {
-        background: ${props => props.theme?.button?.hover?.background || '#8dc100'};
+        background: rgba(255,255,255,0.18);
     }
 `
 
@@ -116,9 +116,12 @@ const SortAndDisplay = styled.div`
 `
 
 const Select = styled.select`
-    font-size: 1.6vh;
+    font-size: clamp(13px, 1.5vh, 17px);
     font-family: inherit;
-    height: 3.2vh;
+    height: auto;
+    line-height: 1.4;
+    border-radius: 8px;
+    padding: 6px 10px;
 `
 
 const log = (message, props) => {

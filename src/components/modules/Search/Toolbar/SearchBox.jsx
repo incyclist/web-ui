@@ -10,12 +10,12 @@ const Container = styled.div`
     flex-direction: row;
     align-items: center;
     position: relative;
-    height: 3.6vh;
+    height: clamp(34px, 3.6vh, 42px);
     min-width: 20ch;
     width: ${props => props.width || '32ch'};
     max-width: 100%;
-    padding: 0 0.6ch;
-    border-radius: 4px;
+    padding: 0 10px;
+    border-radius: 8px;
     background: rgba(255,255,255,0.9);
     color: #333;
     box-sizing: border-box;
@@ -27,7 +27,7 @@ const Input = styled.input`
     border: none;
     outline: none;
     background: transparent;
-    font-size: 1.8vh;
+    font-size: clamp(13px, 1.6vh, 18px);
     font-family: inherit;
     padding: 0 0.6ch;
     color: #333;

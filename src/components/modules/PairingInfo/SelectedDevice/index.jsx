@@ -18,7 +18,7 @@ const Container = styled.div`
     left: 0;
     bottom: 0;
     right: 0;
-    padding: 0;
+    padding: clamp(12px, 1.8vh, 22px) clamp(14px, 1.4vw, 22px) 0 clamp(14px, 1.4vw, 22px);
     margin: 0;
     overflow: hidden;
     cursor: pointer;
@@ -44,18 +44,18 @@ const DeviceName = styled.div`
     font-weight: 500;
     
     width: 100%;
-    height: 60%;
-    top: 0;
+    height: 36%;
+    top: 22%;
     left:0;
-    padding: 0 10px;
+    padding: 0 16px;
     box-sizing: border-box;
     color: ${props => getTheme(props).detail.text};
 `
 
 const Info = styled.div`
     position: absolute;
-    height: 33%;
-    min-height: 33%;
+    height: 28%;
+    min-height: 28%;
     display: flex;
     flex-direction: row;
     font-size: ${props => getTheme(props).typography.keyFigure};
@@ -64,8 +64,10 @@ const Info = styled.div`
     text-align: center;
 
     width: 100%;
-    top: 45%;
+    top: 50%;
     left:0;
+    padding: 0 16px;
+    box-sizing: border-box;
     color: ${props => getTheme(props).detail.text};
 `
 

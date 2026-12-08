@@ -8,6 +8,8 @@ const Container = styled.div`
     display: flex;
     position: relative;
     flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     box-sizing: border-box;
     background: ${props => getTheme(props).status.idleTileBackground};
     border: 1px solid ${props => getTheme(props).detail.border};
@@ -17,7 +19,7 @@ const Container = styled.div`
     left: 0;
     bottom: 0;
     right: 0;
-    padding: 0;
+    padding: clamp(14px, 2vh, 24px) clamp(16px, 1.5vw, 24px);
     margin: 0;
     overflow: hidden;
     cursor: pointer;
@@ -34,40 +36,32 @@ const Container = styled.div`
     @media (prefers-reduced-motion: reduce) { transition: none; }
 `
 const Status = styled.div`
-    position: absolute;
-    height: 20%;
-    min-height: 20%;
-    display: flex;
-    flex-direction: row;
+    width: 100%;
+    flex-shrink: 0;
     font-size: ${props => getTheme(props).typography.label};
     font-weight: 600;
-    justify-content: center;
-    align-items: center;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
-
-    width: 100%;
-    top: 80%;
-    left:0;
-    padding: 0 8px;
+    padding-top: 4px;
     box-sizing: border-box;
     color: ${props => getTheme(props).detail.subtleText};
 `
 
 const HelpText = styled.div`
-    position: absolute;
-    top: 38%;
-    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
     width: 100%;
-    padding: 0 10px;
+    padding: 6px 4px;
     box-sizing: border-box;
     text-align: center;
     color: ${props => getTheme(props).detail.subtleText};
     font-size: ${props => getTheme(props).typography.label};
-    line-height: 1.3;
+    line-height: 1.35;
 `
 
 export const SearchingDevice = ( {title, capability, awaited, helpText, footer, compact, onClick }) => {
