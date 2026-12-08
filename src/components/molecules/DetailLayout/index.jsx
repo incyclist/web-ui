@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import styled, { css } from 'styled-components'
 import { scrollbar } from '../../../utils/scrollbar'
+import { getTheme } from '../../../theme'
 
 const ScrollContainer = styled.div`
     display: flex;
@@ -11,7 +12,7 @@ const ScrollContainer = styled.div`
     overflow-y: auto;
     overflow-x: hidden;
     box-sizing: border-box;
-    padding: 20px 24px 24px 24px;
+    padding: 18px 24px 20px 24px;
     ${scrollbar}
 
     @media (max-width: 650px) {
@@ -24,22 +25,78 @@ const Inner = styled.div`
     flex-direction: column;
     gap: 16px;
     width: 100%;
-    max-width: ${p => p.$maxWidth || '1360px'};
+    max-width: ${p => p.$maxWidth || '1440px'};
     margin: 0 auto;
     box-sizing: border-box;
     flex: 1 0 auto;
 `
 
+/**
+ * Zone 1: Full-width solid key figures strip across the top of every details page.
+ */
+export const KeyFiguresStrip = styled.section`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 14px 36px;
+    width: 100%;
+    padding: 14px 20px;
+    box-sizing: border-box;
+    border-radius: ${p => getTheme(p).radius.panel};
+    border: 1px solid ${p => getTheme(p).detail.border};
+    background: ${p => getTheme(p).detail.panelBackground};
+    color: ${p => getTheme(p).detail.text};
+
+    @media (max-width: 650px) {
+        gap: 12px 24px;
+        padding: 12px 14px;
+    }
+`
+
+export const KeyFigure = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong {
+        font-size: ${p => getTheme(p).typography.keyFigure};
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: ${p => getTheme(p).detail.text};
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    small {
+        font-size: ${p => getTheme(p).typography.label};
+        color: ${p => getTheme(p).detail.subtleText};
+        line-height: 1.3;
+    }
+
+    span.delta {
+        font-size: ${p => getTheme(p).typography.label};
+        color: ${p => getTheme(p).detail.mutedText};
+        font-variant-numeric: tabular-nums;
+    }
+`
+
+/**
+ * Zones 2–4: Main visual + secondary content stacked on the left, solid settings/metadata column on the right.
+ */
 export const DetailGrid = styled.div`
     display: grid;
-    grid-template-columns: ${p => p.$singleColumn ? 'minmax(0, 1fr)' : 'minmax(0, 1.55fr) minmax(340px, 400px)'};
-    gap: 20px;
-    align-items: start;
+    grid-template-columns: ${p => p.$singleColumn ? 'minmax(0, 1fr)' : 'minmax(0, 1.65fr) minmax(320px, 390px)'};
+    gap: 16px;
+    align-items: stretch;
     width: 100%;
+    flex: 1 0 auto;
     box-sizing: border-box;
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1080px) {
         grid-template-columns: minmax(0, 1fr);
+        align-items: start;
         gap: 16px;
     }
 `
@@ -49,31 +106,33 @@ export const DetailStageColumn = styled.div`
     flex-direction: column;
     gap: 16px;
     min-width: 0;
+    min-height: 0;
 `
 
 export const VisualStage = styled.div`
     position: relative;
     width: 100%;
     min-height: ${p => p.$minHeight || '280px'};
-    border-radius: 12px;
-    border: 1px solid ${p => p.theme?.detail?.border ?? '#3a3248'};
-    background: ${p => p.theme?.detail?.stageBackground ?? '#252330'};
+    border-radius: ${p => getTheme(p).radius.panel};
+    border: 1px solid ${p => getTheme(p).detail.border};
+    background: ${p => getTheme(p).detail.stageBackground};
     overflow: hidden;
     box-sizing: border-box;
 `
 
+/**
+ * Solid (>= 92% opaque) surface panel for settings, descriptions, and secondary blocks.
+ */
 export const ConfigPanel = styled.section`
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
-    padding: 18px;
-    border-radius: 12px;
-    border: 1px solid ${p => p.theme?.detail?.border ?? '#3a3248'};
-    background: ${p => p.theme?.detail?.panelBackground ?? 'linear-gradient(180deg, rgba(44, 14, 38, 0.62) 0%, rgba(24, 16, 48, 0.72) 100%)'};
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    padding: 18px 20px;
+    border-radius: ${p => getTheme(p).radius.panel};
+    border: 1px solid ${p => getTheme(p).detail.border};
+    background: ${p => getTheme(p).detail.panelBackground};
+    color: ${p => getTheme(p).detail.text};
     box-sizing: border-box;
 
     @media (max-width: 650px) {
@@ -82,12 +141,19 @@ export const ConfigPanel = styled.section`
     }
 `
 
+export const PanelHeading = styled.h2`
+    margin: 0;
+    font-size: ${p => getTheme(p).typography.body};
+    font-weight: 650;
+    color: ${p => getTheme(p).detail.text};
+`
+
 export const SectionDivider = styled.hr`
     width: 100%;
     height: 1px;
     margin: 2px 0;
     border: none;
-    background: ${p => p.theme?.detail?.divider ?? 'rgba(255, 255, 255, 0.10)'};
+    background: ${p => getTheme(p).detail.divider};
 `
 
 export const MetricStrip = styled.div`
@@ -97,49 +163,14 @@ export const MetricStrip = styled.div`
     width: 100%;
 `
 
-export const MetricItem = styled.div`
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-
-    strong {
-        font-size: 20px;
-        font-weight: 650;
-        letter-spacing: -0.02em;
-        line-height: 1.2;
-        color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    small {
-        font-size: 12px;
-        color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
-        line-height: 1.3;
-    }
-
-    span.delta {
-        font-size: 12px;
-        color: ${p => p.theme?.detail?.mutedText ?? '#a99db9'};
-        font-variant-numeric: tabular-nums;
-    }
-
-    @media (max-width: 650px) {
-        strong {
-            font-size: 18px;
-        }
-    }
-`
+export const MetricItem = KeyFigure
 
 export const DetailProse = styled.p`
     margin: 0;
     max-width: 65ch;
-    font-size: 15px;
+    font-size: ${p => getTheme(p).typography.body};
     line-height: 1.55;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
+    color: ${p => getTheme(p).detail.subtleText};
 `
 
 export const StickyActionBar = styled.footer`
@@ -152,10 +183,10 @@ export const StickyActionBar = styled.footer`
     width: 100%;
     padding: 12px 24px;
     box-sizing: border-box;
-    background: ${p => p.theme?.shell?.surface ?? 'rgba(20, 16, 30, 0.88)'};
+    background: ${p => getTheme(p).shell.barSurface};
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid ${p => p.theme?.shell?.border ?? '#3a3248'};
+    border-top: 1px solid ${p => getTheme(p).shell.border};
     z-index: 12;
 
     @media (max-width: 650px) {

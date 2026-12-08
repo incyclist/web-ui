@@ -6,42 +6,33 @@ import { EventLogger } from 'gd-eventlog'
 import { Marker } from 'react-leaflet'
 import L from 'leaflet'
 
-import { AppThemeProvider } from '../../../../theme'
+import { AppThemeProvider, getTheme } from '../../../../theme'
 import { Button, Center, ErrorBoundary, Loader, SegmentedControl } from '../../../atoms'
 import { FreeMap, AttachmentChip } from '../../../molecules'
 import { AppShell } from '../../../molecules/AppShell'
 import {
-    DetailLayout, VisualStage, ConfigPanel, SectionDivider, MetricStrip, MetricItem
+    DetailLayout, KeyFiguresStrip, KeyFigure, DetailGrid, DetailStageColumn, VisualStage,
+    ConfigPanel, PanelHeading, SectionDivider
 } from '../../../molecules/DetailLayout'
 import { ActivityGraph, FilePill, UploadPill, ScreenshotPopup } from '../../../molecules/Activity'
 import { useAppUI } from '../../../../bindings/native-ui'
 
-const TopBand = styled.div`
-    display: grid;
-    grid-template-columns: ${p => p.$hasMap ? 'minmax(0, 1.15fr) minmax(320px, 1fr)' : 'minmax(0, 1fr)'};
-    gap: 16px;
-    width: 100%;
-    align-items: stretch;
-
-    @media (max-width: 960px) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-`
-
 const MapCard = styled(VisualStage)`
-    min-height: 250px;
-    height: 100%;
+    height: clamp(260px, 38vh, 420px);
+    min-height: 240px;
 
     @media (max-width: 650px) {
-        min-height: 220px;
         height: 220px;
+        min-height: 200px;
     }
 `
 
 const TelemetryStage = styled(VisualStage)`
-    height: 340px;
-    min-height: 240px;
+    flex: 1 0 auto;
+    height: ${p => p.$expanded ? 'clamp(320px, 46vh, 520px)' : 'clamp(240px, 30vh, 360px)'};
+    min-height: 230px;
     padding: 14px 16px 12px 16px;
+    background: ${p => getTheme(p).detail.panelBackground};
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -61,13 +52,6 @@ const TelemetryHeader = styled.div`
     flex-shrink: 0;
 `
 
-const StageTitle = styled.h2`
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
-`
-
 const GraphSlot = styled.div`
     flex: 1 1 auto;
     min-height: 0;
@@ -75,31 +59,31 @@ const GraphSlot = styled.div`
     position: relative;
 `
 
-const MetaLine = styled.div`
+const MetaList = styled.div`
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    font-size: 13px;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
+    flex-direction: column;
+    gap: 6px;
+    font-size: ${p => getTheme(p).typography.label};
+    color: ${p => getTheme(p).detail.subtleText};
 `
 
 const PillGroup = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 `
 
 const PillLabel = styled.span`
-    font-size: 12px;
+    font-size: ${p => getTheme(p).typography.label};
     font-weight: 600;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
+    color: ${p => getTheme(p).detail.subtleText};
 `
 
 const PillRow = styled.div`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 `
 
 const StandaloneFrame = styled.div`
@@ -108,8 +92,8 @@ const StandaloneFrame = styled.div`
     width: 100%;
     height: 100%;
     min-height: 100vh;
-    background: ${p => p.theme?.overlay?.surface ?? '#161220'};
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    background: ${p => getTheme(p).overlay.surface};
+    color: ${p => getTheme(p).detail.text};
 `
 
 const StandaloneHeader = styled.header`
@@ -117,10 +101,10 @@ const StandaloneHeader = styled.header`
     align-items: center;
     min-height: 56px;
     padding: 0 24px;
-    border-bottom: 1px solid ${p => p.theme?.detail?.divider ?? 'rgba(255,255,255,0.1)'};
+    border-bottom: 1px solid ${p => getTheme(p).detail.divider};
     h1 {
         margin: 0;
-        font-size: 20px;
+        font-size: ${p => getTheme(p).typography.title};
         font-weight: 650;
     }
 `
@@ -233,11 +217,13 @@ export const ActivityDetails = ({
         }
     }
 
+    const theme = getTheme()
+
     const getFiles = () => (exports ?? []).map(e => ({
         text: e?.type,
         size: 'large',
-        color: e?.file ? '#2e7d32' : '#2c2638',
-        textColor: '#f7f5fa',
+        color: e?.file ? theme.status.connectedSurface : theme.status.neutralPill,
+        textColor: theme.detail.text,
         canOpen: e?.file !== undefined && e?.file !== null,
         canCreate: e?.file === undefined,
         loading: e?.creating,
@@ -253,14 +239,14 @@ export const ActivityDetails = ({
                 const canSynchronize = !success && !stillLoading
                 const isSyncing = e?.synchronizing || stillLoading
 
-                let color = '#2c2638'
-                if (failed) color = '#b8322b'
-                else if (success) color = '#2e7d32'
+                let color = theme.status.neutralPill
+                if (failed) color = theme.status.failedPill
+                else if (success) color = theme.status.connectedSurface
 
                 return {
                     size: 'large',
                     color,
-                    textColor: '#f7f5fa',
+                    textColor: theme.detail.text,
                     text: e?.text ?? e?.type,
                     canOpen: canOpenUpload,
                     canSynchronize,
@@ -276,6 +262,9 @@ export const ActivityDetails = ({
 
     const resolvedTitle = title ?? 'Activity'
     const startedStr = getDateTime(started)
+    const avgPower = Number.isFinite(activity?.stats?.power?.avg)
+        ? `${Math.round(activity.stats.power.avg)} W`
+        : null
 
     const wrap = (inner) => {
         if (inShell) {
@@ -311,9 +300,9 @@ export const ActivityDetails = ({
                 {wrap(
                     <DetailLayout
                         onEscape={onCancelClicked}
-                        footerRight={
+                        footerRight={!inShell ? (
                             <Button text="Close" responsive shape="rounded" size="large" ghost no3D onClick={onCancelClicked} />
-                        }
+                        ) : null}
                     >
                         <Center style={{ minHeight: '320px' }}><Loader /></Center>
                     </DetailLayout>
@@ -325,21 +314,29 @@ export const ActivityDetails = ({
     const filesList = getFiles()
     const uploadsList = getUploads()
 
+    // Rule 2: Delete sits bottom left alone. Pages have no Close/Cancel (← Back does that).
+    // Primary action (Ride Again) sits last on bottom right when inShell.
     const footerLeft = (
-        <>
-            <Button text="Close" responsive shape="rounded" size="large" ghost no3D onClick={onCancelClicked} />
-            <Button responsive shape="rounded" size="large" danger no3D onClick={onDeleteClicked}>
-                <TrashIcon size={16} /> Delete
-            </Button>
-        </>
+        <Button responsive shape="rounded" size="large" danger no3D onClick={onDeleteClicked}>
+            <TrashIcon size={16} /> Delete
+        </Button>
     )
 
-    const footerRight = (
+    const footerRight = inShell ? (
         <>
-            <Button text="Open" responsive shape="rounded" size="large" outline no3D onClick={onOpenClicked} disabled={!canOpen} />
+            <Button text="Open" responsive shape="rounded" size="large" ghost no3D onClick={onOpenClicked} disabled={!canOpen} />
+            {canStart && !attachedWorkout ? (
+                <Button text="Add Workout" responsive shape="rounded" size="large" ghost no3D onClick={onAddWorkoutClicked} />
+            ) : null}
+            <Button text="Ride Again" responsive shape="rounded" size="large" primary no3D onClick={onStartClicked} disabled={!canStart} />
+        </>
+    ) : (
+        <>
+            <Button text="Close" responsive shape="rounded" size="large" ghost no3D onClick={onCancelClicked} />
+            <Button text="Open" responsive shape="rounded" size="large" ghost no3D onClick={onOpenClicked} disabled={!canOpen} />
             <Button text="Ride Again" responsive shape="rounded" size="large" primary no3D onClick={onStartClicked} disabled={!canStart} />
             {canStart && !attachedWorkout ? (
-                <Button text="Add Workout" responsive shape="rounded" size="large" outline no3D onClick={onAddWorkoutClicked} />
+                <Button text="Add Workout" responsive shape="rounded" size="large" ghost no3D onClick={onAddWorkoutClicked} />
             ) : null}
         </>
     )
@@ -355,56 +352,91 @@ export const ActivityDetails = ({
                     footerLeft={footerLeft}
                     footerRight={footerRight}
                 >
-                    <TopBand $hasMap={Boolean(showMap)}>
-                        {showMap ? (
-                            <MapCard>
-                                <FreeMap
-                                    zoomControl={true}
-                                    points={points}
-                                    startPos={0}
-                                    draggable={false}
-                                    onViewportChanged={onViewportChanged}
-                                >
-                                    {(screenshots?.length > 0) && screenshots.filter(s => !!s.position).map((s) => (
-                                        <ErrorBoundary hideOnError key={`${s.position?.lat}-${s.position?.lng}`}>
-                                            <Marker
-                                                icon={myIcon}
-                                                draggable={false}
-                                                position={[s.position.lat, s.position.lng]}
-                                            >
-                                                <ScreenshotPopup screenshot={s} />
-                                            </Marker>
-                                        </ErrorBoundary>
-                                    ))}
-                                </FreeMap>
-                            </MapCard>
+                    {/* Zone 1: Key figures across the top */}
+                    <KeyFiguresStrip aria-label="Activity summary">
+                        {startedStr ? (
+                            <KeyFigure>
+                                <strong>{startedStr}</strong>
+                                <small>Date</small>
+                            </KeyFigure>
                         ) : null}
+                        <KeyFigure>
+                            <strong>{getDuration(duration) || '—'}</strong>
+                            <small>Time</small>
+                        </KeyFigure>
+                        <KeyFigure>
+                            <strong>{getDistance(distance) || '—'}</strong>
+                            <small>Distance</small>
+                        </KeyFigure>
+                        <KeyFigure>
+                            <strong>{getElevation() || '—'}</strong>
+                            <small>Ascent</small>
+                        </KeyFigure>
+                        {avgPower ? (
+                            <KeyFigure>
+                                <strong>{avgPower}</strong>
+                                <small>Avg. power</small>
+                            </KeyFigure>
+                        ) : null}
+                    </KeyFiguresStrip>
 
-                        <ConfigPanel>
-                            <MetricStrip $cols={3}>
-                                <MetricItem>
-                                    <strong>{getDistance(distance) || '—'}</strong>
-                                    <small>Distance</small>
-                                </MetricItem>
-                                <MetricItem>
-                                    <strong>{getDuration(duration) || '—'}</strong>
-                                    <small>Duration</small>
-                                </MetricItem>
-                                <MetricItem>
-                                    <strong>{getElevation() || '—'}</strong>
-                                    <small>Elevation</small>
-                                </MetricItem>
-                            </MetricStrip>
-
-                            {(startedStr || startPos || segment) ? (
-                                <MetaLine>
-                                    {startedStr ? <span>Started: {startedStr}</span> : null}
-                                    {startPos ? <span>Start At: {getDistance(startPos)}</span> : null}
-                                    {segment ? <span>Segment: {segment}</span> : null}
-                                </MetaLine>
+                    {/* Zones 2–4: Map + Power/HR graph on left, Files & uploads column on right */}
+                    <DetailGrid>
+                        <DetailStageColumn>
+                            {showMap ? (
+                                <MapCard>
+                                    <FreeMap
+                                        zoomControl={true}
+                                        points={points}
+                                        startPos={0}
+                                        draggable={false}
+                                        onViewportChanged={onViewportChanged}
+                                    >
+                                        {(screenshots?.length > 0) && screenshots.filter(s => !!s.position).map((s) => (
+                                            <ErrorBoundary hideOnError key={`${s.position?.lat}-${s.position?.lng}`}>
+                                                <Marker
+                                                    icon={myIcon}
+                                                    draggable={false}
+                                                    position={[s.position.lat, s.position.lng]}
+                                                >
+                                                    <ScreenshotPopup screenshot={s} />
+                                                </Marker>
+                                            </ErrorBoundary>
+                                        ))}
+                                    </FreeMap>
+                                </MapCard>
                             ) : null}
 
-                            {(filesList.length > 0 || uploadsList.length > 0) ? <SectionDivider /> : null}
+                            <TelemetryStage $expanded={!showMap}>
+                                <TelemetryHeader>
+                                    <PanelHeading>Power / HR</PanelHeading>
+                                    <SegmentedControl
+                                        modern
+                                        name="activity-telemetry-channel"
+                                        options={[
+                                            { value: 'all', label: 'All' },
+                                            { value: 'power', label: 'Power' },
+                                            { value: 'heartrate', label: 'HR' },
+                                        ]}
+                                        value={channel}
+                                        onValueChange={setChannel}
+                                    />
+                                </TelemetryHeader>
+                                <GraphSlot className="ActivityGraphRow">
+                                    <ActivityGraph activity={activity} units={units} channel={channel} />
+                                </GraphSlot>
+                            </TelemetryStage>
+                        </DetailStageColumn>
+
+                        <ConfigPanel>
+                            <PanelHeading>Files and uploads</PanelHeading>
+
+                            {(startPos || segment) ? (
+                                <MetaList>
+                                    {startPos ? <span>Start At: {getDistance(startPos)}</span> : null}
+                                    {segment ? <span>Segment: {segment}</span> : null}
+                                </MetaList>
+                            ) : null}
 
                             {filesList.length > 0 ? (
                                 <PillGroup>
@@ -423,6 +455,8 @@ export const ActivityDetails = ({
                                 </PillGroup>
                             ) : null}
 
+                            {(filesList.length > 0 && uploadsList.length > 0) ? <SectionDivider /> : null}
+
                             {uploadsList.length > 0 ? (
                                 <PillGroup>
                                     <PillLabel>Uploads</PillLabel>
@@ -439,27 +473,7 @@ export const ActivityDetails = ({
                                 </PillGroup>
                             ) : null}
                         </ConfigPanel>
-                    </TopBand>
-
-                    <TelemetryStage>
-                        <TelemetryHeader>
-                            <StageTitle>Telemetry</StageTitle>
-                            <SegmentedControl
-                                modern
-                                name="activity-telemetry-channel"
-                                options={[
-                                    { value: 'all', label: 'All' },
-                                    { value: 'power', label: 'Power' },
-                                    { value: 'heartrate', label: 'HR' },
-                                ]}
-                                value={channel}
-                                onValueChange={setChannel}
-                            />
-                        </TelemetryHeader>
-                        <GraphSlot className="ActivityGraphRow">
-                            <ActivityGraph activity={activity} units={units} channel={channel} />
-                        </GraphSlot>
-                    </TelemetryStage>
+                    </DetailGrid>
                 </DetailLayout>
             )}
         </ErrorBoundary>
@@ -618,9 +632,9 @@ export const ActivityDetailsDialog = ({ onOpen, onStart, onAddWorkout, onCancel:
                 onAddWorkout={onAddWorkoutHandler}
                 onClearWorkout={onClearWorkoutHandler}
                 onExport={onExport}
-                onOpenExport={onOpenFile}
                 onUpload={onUpload}
                 onOpenUpload={onOpenUpload}
+                onOpenExport={onOpenFile}
             />
         )
     }

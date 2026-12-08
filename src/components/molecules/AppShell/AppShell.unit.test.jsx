@@ -30,6 +30,7 @@ describe('AppShell', () => {
         )
 
         expect(screen.getByRole('heading', { name: 'Routes' })).toBeInTheDocument()
+        expect(screen.getByAltText('Incyclist')).toBeInTheDocument()
         expect(screen.getByText('Free Ride')).toBeInTheDocument()
         expect(screen.getByText('Body Content')).toBeInTheDocument()
 

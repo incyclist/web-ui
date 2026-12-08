@@ -3,9 +3,7 @@ import styled from 'styled-components'
 import { XIcon } from '@primer/octicons-react'
 import { copyPropsExcluding } from '../../../utils/props'
 import { Icon } from '../../atoms'
-
-const ACCENT = '#dd9933'
-const HOVER = '#8dc100'
+import { getTheme } from '../../../theme'
 
 const Chip = styled.div`
     display: inline-flex;
@@ -15,18 +13,18 @@ const Chip = styled.div`
     width: fit-content;
     max-width: 100%;
     min-height: 40px;
-    border-radius: 10px;
-    border: 1px solid ${ACCENT};
-    background: rgba(221, 153, 51, 0.16);
+    border-radius: ${props => getTheme(props).radius.control};
+    border: 1px solid ${props => getTheme(props).colors.primaryButton};
+    background: ${props => getTheme(props).colors.amberTint};
     margin: ${props => props.$margin !== undefined ? props.$margin : '0'};
     padding: 4px 6px 4px 14px;
-    font-size: 14px;
+    font-size: ${props => getTheme(props).typography.body};
     font-weight: 600;
-    color: ${props => props.theme?.detail?.text ?? props.theme?.dialogContent?.text ?? '#f7f5fa'};
+    color: ${props => getTheme(props).detail.text};
 
     button {
         color: inherit;
-        border-radius: 8px;
+        border-radius: ${props => getTheme(props).radius.control};
         flex-shrink: 0;
         float: none;
         cursor: pointer;
@@ -35,11 +33,11 @@ const Chip = styled.div`
         margin-left: 6px;
     }
     button:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: ${HOVER};
+        background: ${props => getTheme(props).colors.surfaceHover};
+        color: ${props => getTheme(props).shell.hoverText};
     }
     button:focus-visible {
-        outline: 2px solid ${HOVER};
+        outline: 2px solid ${props => getTheme(props).colors.focus};
         outline-offset: 1px;
     }
     button svg {
@@ -59,7 +57,7 @@ const Text = styled.span`
 const Prefix = styled.span`
     flex-shrink: 0;
     margin-right: 6px;
-    color: ${ACCENT};
+    color: ${props => getTheme(props).colors.primaryButton};
 `
 
 const Close = (props) => {

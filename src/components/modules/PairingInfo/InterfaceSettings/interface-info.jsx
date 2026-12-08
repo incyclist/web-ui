@@ -1,88 +1,94 @@
 import React from 'react';
 import styled from 'styled-components';
-import BounceLoader from 'react-spinners/BounceLoader'
-import ClipLoader from 'react-spinners/ClipLoader'
 import { useDeviceAccess } from 'incyclist-services';
 import { sleep } from '../../../../utils/coding';
-import { Column, Row } from '../../../atoms';
-
-
-const ImgWhite = styled.img`
-    max-width:100%;
-    fill: ${props => props.fill || 'white'};
-    max-height:100%;
-    filter: brightness(0) invert(1);
-    x:invert(27%) sepia(51%) saturate(2878%) hue-rotate(346deg) brightness(104%) contrast(97%);
-`;
-
-
-const TextBlock = styled.div`
-    width: 100%;
-    height: 100%;
-    text-align: center;
-    font-size: 25.5vv;
-    color: ${props => props.color || 'white'};
-`;
-
-const Btn = styled.button`
-    border-color: #2c3e50;
-    position: relative;
-    float: left;
-    fled-direction: column;
-    margin-bottom: 0;
-    mergin-left: auto;
-    mergin-right: auto;
-    font-weight: normal;
-    text-align: center;
-    vertical-align: middle;
-    -ms-touch-action: manipulation;
-    touch-action: manipulation;
-    cursor: pointer;
-    border: 1px solid transparent;
-    white-space: nowrap;
-    padding: 0;
-    width: ${props => props.width || props.size};
-    height: ${props => props.height || props.size};
-    font-size: 1.1vh;
-    border-radius: 4px;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    margin:0;
-    margin-top: 1.1vh;
-
-`;    
-
+import { getTheme } from '../../../../theme';
 
 const Texts = {
     serial: 'Serial',
     ant: 'Ant+',
     ble: 'BLE',
     tcpip: 'TCP',
-    wifi:  'Wifi'
+    wifi: 'Wifi',
 }
 
-const Icons = {
-    ant: 'images/ant.svg',
-    serial: 'images/usb.svg',
-    tcpip: 'images/tcpip.svg',
-    ble: 'images/ble.svg',
-    wifi: 'images/wifi.svg',
+export const getInterfaceDisplayState = ({ enabled, ifState, scanState, isScanning }) => {
+    const theme = getTheme()
 
+    if (ifState === 'unavailable') {
+        return { dot: theme.status.idle, stateText: 'unavailable', muted: true, failed: false }
+    }
+    if (!enabled) {
+        return { dot: theme.status.idle, stateText: 'off', muted: true, failed: false }
+    }
+    if (ifState === 'connected') {
+        if (scanState === 'started' || isScanning) {
+            return { dot: theme.status.searching, stateText: 'searching', muted: false, failed: false }
+        }
+        return { dot: theme.status.connected, stateText: 'on', muted: false, failed: false }
+    }
+    if (ifState === 'disconnected' || ifState === 'disconnecting' || ifState === 'failed') {
+        return { dot: theme.status.danger, stateText: 'failed', muted: false, failed: true }
+    }
+    return { dot: theme.status.searching, stateText: 'searching', muted: false, failed: false }
 }
 
+const StatusButton = styled.button`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: ${p => getTheme(p).radius.control};
+    border: 1px solid transparent;
+    background: transparent;
+    color: ${p => p.$muted ? getTheme(p).detail.subtleText : getTheme(p).detail.text};
+    font-family: inherit;
+    font-size: ${p => getTheme(p).typography.label};
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: ${p => p.disabled ? 'default' : 'pointer'};
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 
-export default class InterfaceInfoWrapper  extends React.PureComponent{
+    &:hover:not(:disabled) {
+        background: ${p => getTheme(p).shell.hoverBackground};
+        border-color: ${p => getTheme(p).colors.controlBorder};
+        color: ${p => getTheme(p).shell.hoverText};
+    }
 
-    constructor (props) {
+    &:focus-visible {
+        outline: 2px solid ${p => getTheme(p).colors.focus};
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+`
+
+const Dot = styled.span`
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: ${p => getTheme(p).radius.pill};
+    background: ${p => p.$color};
+    flex-shrink: 0;
+`
+
+const StateWord = styled.span`
+    color: ${p => p.$failed ? getTheme(p).status.dangerText : getTheme(p).detail.subtleText};
+    font-weight: ${p => p.$failed ? 600 : 400};
+`
+
+export const getInterfaceLabel = (name) => Texts[name] || name
+
+export default class InterfaceInfoWrapper extends React.PureComponent {
+
+    constructor(props) {
         super(props);
 
         this.state = {
             ifState: 'unknown',
             scanState: props.scanState,
         }
-        this.prevColor = undefined
         this.deviceAccess = null;
 
         this.interfaceChangedHandler = this.onInterfaceChanged.bind(this)
@@ -90,30 +96,24 @@ export default class InterfaceInfoWrapper  extends React.PureComponent{
     }
 
     initServices() {
-        const {name,connectRetry} = this.props;
+        const { name, connectRetry } = this.props;
 
         if (!this.deviceAccess) {
             this.deviceAccess = useDeviceAccess()
-        
-            // Device Access Service Events
-            this.deviceAccess.on('interface-changed',this.interfaceChangedHandler)        
-            this.deviceAccess.on('scanstate-changed',this.scanStateChangeHandler)        
-            
+            this.deviceAccess.on('interface-changed', this.interfaceChangedHandler)
+            this.deviceAccess.on('scanstate-changed', this.scanStateChangeHandler)
         }
 
-        const info = this.deviceAccess?.getInterfaceInfo(name)   
-        
+        const info = this.deviceAccess?.getInterfaceInfo(name)
+
         if (info) {
-            if (info.state!=='connected' && connectRetry)
+            if (info.state !== 'connected' && connectRetry)
                 this.iv = setInterval(() => { this.autoConnect() }, 2000);
-            
-            this.setState({ifState:info.state} )            
+
+            this.setState({ ifState: info.state })
+        } else {
+            this.setState({ ifState: 'unavailable' })
         }
-        else {
-            this.setState({ifState:'unavailable'} )            
-        }
-        
-        
     }
 
     componentDidMount() {
@@ -122,7 +122,6 @@ export default class InterfaceInfoWrapper  extends React.PureComponent{
         if (this.state && !this.iv) {
             this.initServices()
         }
-
     }
 
     componentWillUnmount() {
@@ -130,187 +129,91 @@ export default class InterfaceInfoWrapper  extends React.PureComponent{
             clearInterval(this.iv)
             this.iv = null;
         }
-        this.deviceAccess.off('interface-changed',this.interfaceChangedHandler)        
-        this.deviceAccess.off('scanstate-changed',this.scanStateChangeHandler)        
-}
+        this.deviceAccess?.off('interface-changed', this.interfaceChangedHandler)
+        this.deviceAccess?.off('scanstate-changed', this.scanStateChangeHandler)
+    }
 
-    
     autoConnect() {
-        const {state} = this.state        
-        const  {enabled,name} = this.props
+        const { ifState } = this.state
+        const { enabled, name } = this.props
 
         if (!enabled)
             return
-        if ( !state || state==='unknown' || state==='disconnected') {
+        if (!ifState || ifState === 'unknown' || ifState === 'disconnected') {
             const info = this.deviceAccess.getInterfaceInfo(name)
-            if (info.state!=='connected' && info.state!=='connecting')
-                this.deviceAccess.connect(name).catch()
+            if (info.state !== 'connected' && info.state !== 'connecting')
+                this.deviceAccess.connect(name).catch(() => {})
         }
     }
 
-    async onInterfaceChanged(ifName,ifInfo) {
-        if (ifName!==this.props.name)
+    async onInterfaceChanged(ifName, ifInfo) {
+        if (ifName !== this.props.name)
             return;
-        
-        const {state,isScanning} = ifInfo
 
-        const changed = ( state!==this.state.ifState || isScanning!==this.state.isScanning)
-        if ( changed) 
-
+        const { state, isScanning } = ifInfo
+        const changed = (state !== this.state.ifState || isScanning !== this.state.isScanning)
+        if (changed) {
             while (this.setStateBusy)
                 await sleep(50)
 
             this.setStateBusy = true
-            this.setState({ifState:state},(newState) => {
+            this.setState({ ifState: state, isScanning }, () => {
                 this.setStateBusy = false
             })
-
+        }
     }
 
     onScanStateChanged(state) {
-        
         const scanState = state
         const tsUpdate = Date.now()
-        this.setState({scanState,tsUpdate})
-    
-
-
+        this.setState({ scanState, tsUpdate })
     }
-
 
     render() {
-        
-        const {ifState,scanState} = this.state
-        const {enabled} = this.props
+        const { ifState, scanState } = this.state
+        const { enabled } = this.props
 
-        const onClick = ifState==='unavailable' ? undefined : this.props.onClick
-        const props =  {
-            ...this.props,onClick,
-            ifState,enabled, scanState
-
+        const onClick = ifState === 'unavailable' ? undefined : this.props.onClick
+        const props = {
+            ...this.props,
+            onClick,
+            ifState,
+            enabled,
+            scanState,
         }
-        return (
-            <InterfaceInfo {...props}/>
-        )
-
+        return <InterfaceInfo {...props} />
     }
-
 }
 
-export class InterfaceInfo  extends React.PureComponent{
-
-    constructor (props) {
-        super(props);
-
-        this.state = { hover: false }
-        this.prevColor = undefined
-    }
-   
-    onHover() {
-        const {ifState} = this.props
-        if (ifState==='unavailable') {
-            return
-        }
-
-        this.setState( {hover:true})
-    }
-    onHoverEnd() {
-        const {ifState} = this.props
-        if (ifState==='unavailable') {
-            return
-        }
-
-        this.setState( {hover:false})
-    }
+export class InterfaceInfo extends React.PureComponent {
 
     onClick() {
-        if (this.props.ifState==='unavailable')
+        if (this.props.ifState === 'unavailable')
             return;
-        if ( this.props.onClick) 
+        if (this.props.onClick)
             this.props.onClick();
     }
 
-    duplicateSize( size, mult) {
-        const vals = size.match(/(\d+)(.*)/)
-        if (vals.length===3)
-            return `${vals[1]*mult}${vals[2]}` 
-    }
-
-    getLoader() {
-        const { enabled,size,ifState,scanState} = this.props
-        
-        if (!enabled)
-            return null
-
-        if (ifState==='connecting' || ifState===undefined)
-            return <ClipLoader style={{margin:'auto'}} color='white' size={this.duplicateSize(size,0.3)} loading={true}></ClipLoader>
-
-        if (scanState==='started')
-            return <BounceLoader style={{margin:'auto'}} color='red' size={this.duplicateSize(size,0.3)} loading={true}></BounceLoader>
-
-        return null;
-    }
-
-    getColor() {
-        const {enabled,ifState} = this.props
-        
-        if (!enabled || ifState==='unavailable') {
-            return 'grey'
-        }
-            
-        if (ifState==='connected')  {
-            this.prevColor = 'green'
-            return 'green'
-        }
-        else if (ifState==='disconnected' || ifState==='disconnecting' )  {            
-            this.prevColor = 'red'
-            return 'red'
-        }
-
-        if (this.prevColor)
-            return this.prevColor
-
-        this.prevColor = '#FFBF00'
-        return this.prevColor
-    }
-
     render() {
-        const {name,ifState} = this.props
-        const {hover} = this.state
-
-        const icon = Icons[name]
-        const text = Texts[name] || name
-        const buttonProps = {icon} //this.copyPropsExcluding(['icon','name','onClick','text']);
-        buttonProps.height = this.props.size;
-        buttonProps.width = this.duplicateSize(this.props.size,1.5);
-        const color = this.getColor()
-        const url = hover&& ifState!=='unavailable' ? 'images/settings.svg' : icon;
+        const { name, enabled, ifState, scanState, isScanning } = this.props
+        const label = getInterfaceLabel(name)
+        const { dot, stateText, muted, failed } = getInterfaceDisplayState({ enabled, ifState, scanState, isScanning })
+        const disabled = ifState === 'unavailable'
 
         return (
-            <Btn {...buttonProps} onClick={()=>this.onClick()}onMouseEnter={()=>this.onHover()} onMouseLeave={()=>this.onHoverEnd()}>
-                
-                <Row height='66.67%'>
-                    <Column width='33.33%' background={color}>
-                        {this.getLoader()}
-                    </Column>
-                    <Column width='66.67%' background={color}>
-                        <ImgWhite src={url}/>
-                    </Column>
-
-                </Row>
-                <Row height='33.33%' background={color}>
-                    <TextBlock>
-                        {text}
-                    </TextBlock>
-
-                </Row>
-
-
-                
-            </Btn>
+            <StatusButton
+                type="button"
+                $muted={muted}
+                disabled={disabled}
+                onClick={() => this.onClick()}
+                title={disabled ? `${label}: ${stateText}` : `${label} (${stateText}) — click to configure`}
+            >
+                <Dot $color={dot} aria-hidden="true" />
+                <span>{label}</span>
+                {stateText && stateText !== 'on' ? (
+                    <StateWord $failed={failed}>{stateText}</StateWord>
+                ) : null}
+            </StatusButton>
         )
-
     }
-
 }
-

@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import { useNavigate } from 'react-router'
 import { ArrowLeftIcon, KebabHorizontalIcon } from '@primer/octicons-react'
-import { useAppState, useDevicePairing } from 'incyclist-services'
-import { AppThemeProvider } from '../../../theme'
+import { useAppState } from 'incyclist-services'
+import { AppThemeProvider, getTheme } from '../../../theme'
 import { MainPage } from '../MainPage'
 import { DialogLauncher } from '../dialogs'
 import { UserSettingsDialog, SettingsDialog } from '../../modules/Settings'
@@ -25,7 +25,7 @@ const ShellRoot = styled.div`
     width: 100%;
     height: 100%;
     overflow: hidden;
-    color: ${p => p.theme?.shell?.text ?? '#f7f5fa'};
+    color: ${p => getTheme(p).shell.text};
     font-family: inherit;
     box-sizing: border-box;
 `
@@ -36,14 +36,14 @@ const TopBar = styled.header`
     justify-content: space-between;
     gap: 12px;
     flex: 0 0 auto;
-    height: ${p => p.theme?.shell?.menuBarHeight ?? '56px'};
-    min-height: ${p => p.theme?.shell?.menuBarHeight ?? '56px'};
-    padding: 0 16px;
+    height: ${p => getTheme(p).shell.menuBarHeight};
+    min-height: ${p => getTheme(p).shell.menuBarHeight};
+    padding: 0 16px 0 0;
     box-sizing: border-box;
-    background: ${p => p.theme?.shell?.surface ?? 'rgba(20, 16, 30, 0.82)'};
+    background: ${p => getTheme(p).shell.surface};
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid ${p => p.theme?.shell?.border ?? '#3a3248'};
+    border-bottom: 1px solid ${p => getTheme(p).shell.border};
     z-index: 15;
 
     @media (max-width: 650px) {
@@ -58,37 +58,49 @@ const TopBar = styled.header`
 const TopLeft = styled.div`
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     min-width: 0;
     flex: 1 1 auto;
+    height: 100%;
 
     @media (max-width: 650px) {
         gap: 8px;
+        height: auto;
     }
 `
 
-const BrandMark = styled.span`
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: ${p => p.theme?.colors?.primaryButton ?? '#dd9933'};
-    flex-shrink: 0;
+const RailCorner = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 ${p => getTheme(p).shell.navRailWidth};
+    width: ${p => getTheme(p).shell.navRailWidth};
+    height: 100%;
+    border-right: 1px solid ${p => getTheme(p).shell.border};
+    box-sizing: border-box;
     user-select: none;
 
-    @media (max-width: 900px) {
-        display: none;
+    @media (max-width: 1024px) {
+        flex: 0 0 ${p => getTheme(p).shell.navRailCompactWidth};
+        width: ${p => getTheme(p).shell.navRailCompactWidth};
+    }
+    @media (max-width: 650px) {
+        flex: 0 0 auto;
+        width: auto;
+        height: auto;
+        border-right: none;
+        padding-right: 2px;
     }
 `
 
-const BrandSeparator = styled.span`
-    width: 1px;
-    height: 20px;
-    background: ${p => p.theme?.detail?.divider ?? 'rgba(255, 255, 255, 0.14)'};
-    flex-shrink: 0;
+const BrandHelmet = styled.img`
+    display: block;
+    height: clamp(34px, 4.2vh, 52px);
+    width: auto;
+    object-fit: contain;
 
-    @media (max-width: 900px) {
-        display: none;
+    @media (max-width: 650px) {
+        height: 30px;
     }
 `
 
@@ -97,27 +109,29 @@ const BackButton = styled.button`
     align-items: center;
     gap: 6px;
     min-height: 40px;
-    padding: 0 12px 0 8px;
-    border-radius: 8px;
-    border: 1px solid ${p => p.theme?.card?.actionBorder ?? '#5c506a'};
-    background: rgba(255, 255, 255, 0.06);
-    color: ${p => p.theme?.shell?.text ?? '#f7f5fa'};
+    margin-left: 12px;
+    padding: 0 12px 0 10px;
+    border-radius: ${p => getTheme(p).radius.control};
+    border: 1px solid ${p => getTheme(p).colors.controlBorder};
+    background: ${p => getTheme(p).colors.surfaceTint};
+    color: ${p => getTheme(p).shell.text};
     font-family: inherit;
-    font-size: 13px;
+    font-size: ${p => getTheme(p).typography.label};
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
     transition: background-color 150ms ease, border-color 150ms ease;
 
     &:hover {
-        background: ${p => p.theme?.shell?.hoverBackground ?? 'rgba(255, 255, 255, 0.12)'};
-        border-color: ${p => p.theme?.colors?.primaryButton ?? '#dd9933'};
+        background: ${p => getTheme(p).colors.surfaceHover};
+        border-color: ${p => getTheme(p).colors.controlBorderHover};
     }
     &:focus-visible {
-        outline: 3px solid ${p => p.theme?.colors?.hover ?? '#8dc100'};
+        outline: 3px solid ${p => getTheme(p).colors.focus};
         outline-offset: 2px;
     }
     @media (max-width: 650px) {
+        margin-left: 0;
         padding: 0 10px;
         span.back-label {
             display: none;
@@ -132,23 +146,29 @@ const TitleGroup = styled.div`
     gap: 10px;
     min-width: 0;
     overflow: hidden;
+    ${p => p.$padded && css`
+        padding-left: 16px;
+        @media (max-width: 650px) {
+            padding-left: 0;
+        }
+    `}
 `
 
 const Heading = styled.h1`
     margin: 0;
-    font-size: clamp(17px, 2vw, 21px);
+    font-size: ${p => getTheme(p).typography.title};
     font-weight: 650;
     letter-spacing: -0.015em;
     line-height: 1.2;
-    color: ${p => p.theme?.shell?.text ?? '#f7f5fa'};
+    color: ${p => getTheme(p).shell.text};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 `
 
 const Subtitle = styled.span`
-    font-size: 13px;
-    color: ${p => p.theme?.shell?.mutedText ?? '#bfb6ce'};
+    font-size: ${p => getTheme(p).typography.label};
+    color: ${p => getTheme(p).shell.mutedText};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -163,6 +183,12 @@ const TopRight = styled.div`
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+
+    @media (max-width: 650px) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 100%;
+    }
 `
 
 const PageActions = styled.div`
@@ -179,7 +205,7 @@ const PageActions = styled.div`
 const UtilityDivider = styled.span`
     width: 1px;
     height: 22px;
-    background: ${p => p.theme?.detail?.divider ?? 'rgba(255, 255, 255, 0.14)'};
+    background: ${p => getTheme(p).detail.divider};
     margin: 0 2px;
 
     @media (max-width: 650px) {
@@ -190,7 +216,7 @@ const UtilityDivider = styled.span`
 const DesktopUtilities = styled.div`
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
 
     @media (max-width: 650px) {
         display: none;
@@ -213,10 +239,10 @@ const UtilityIconButton = styled.button`
     width: 38px;
     height: 38px;
     padding: 0;
-    border-radius: 8px;
-    border: 1px solid transparent;
+    border-radius: ${p => getTheme(p).radius.control};
+    border: 1px solid ${p => getTheme(p).shell.utilityBorder};
     background: transparent;
-    color: ${p => p.theme?.shell?.mutedText ?? '#bfb6ce'};
+    color: ${p => getTheme(p).shell.mutedText};
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 
@@ -226,11 +252,12 @@ const UtilityIconButton = styled.button`
     }
 
     &:hover {
-        background: ${p => p.theme?.shell?.hoverBackground ?? 'rgba(255, 255, 255, 0.1)'};
-        color: ${p => p.theme?.shell?.hoverText ?? '#ffffff'};
+        background: ${p => getTheme(p).shell.hoverBackground};
+        border-color: ${p => getTheme(p).colors.controlBorderHover};
+        color: ${p => getTheme(p).shell.hoverText};
     }
     &:focus-visible {
-        outline: 3px solid ${p => p.theme?.colors?.hover ?? '#8dc100'};
+        outline: 3px solid ${p => getTheme(p).colors.focus};
         outline-offset: 2px;
     }
     @media (prefers-reduced-motion: reduce) { transition: none; }
@@ -240,12 +267,12 @@ const OverflowMenu = styled.div`
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    min-width: 168px;
+    min-width: 176px;
     padding: 6px;
-    border-radius: 12px;
-    border: 1px solid ${p => p.theme?.shell?.border ?? '#3a3248'};
-    background: ${p => p.theme?.overlay?.surface ?? 'rgba(22, 18, 32, 0.96)'};
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    border-radius: ${p => getTheme(p).radius.panel};
+    border: 1px solid ${p => getTheme(p).shell.border};
+    background: ${p => getTheme(p).overlay.surface};
+    box-shadow: ${p => getTheme(p).overlay.shadow};
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -257,14 +284,14 @@ const OverflowItem = styled.button`
     align-items: center;
     gap: 10px;
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 12px;
     border: none;
-    border-radius: 8px;
+    border-radius: ${p => getTheme(p).radius.control};
     background: transparent;
-    color: ${p => p.theme?.shell?.text ?? '#f7f5fa'};
+    color: ${p => getTheme(p).shell.text};
     font-family: inherit;
-    font-size: 14px;
+    font-size: ${p => getTheme(p).typography.body};
     font-weight: 500;
     text-align: left;
     cursor: pointer;
@@ -276,10 +303,11 @@ const OverflowItem = styled.button`
     }
 
     &:hover {
-        background: ${p => p.theme?.shell?.hoverBackground ?? 'rgba(255, 255, 255, 0.1)'};
+        background: ${p => getTheme(p).shell.hoverBackground};
+        color: ${p => getTheme(p).shell.hoverText};
     }
     &:focus-visible {
-        outline: 2px solid ${p => p.theme?.colors?.hover ?? '#8dc100'};
+        outline: 2px solid ${p => getTheme(p).colors.focus};
         outline-offset: -2px;
     }
 `
@@ -299,20 +327,20 @@ const NavRail = styled.nav`
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    flex: 0 0 ${p => p.theme?.shell?.navRailWidth ?? '80px'};
-    width: ${p => p.theme?.shell?.navRailWidth ?? '80px'};
-    padding: 14px 8px;
+    flex: 0 0 ${p => getTheme(p).shell.navRailWidth};
+    width: ${p => getTheme(p).shell.navRailWidth};
+    padding: 14px 6px;
     box-sizing: border-box;
-    background: ${p => p.theme?.shell?.surface ?? 'rgba(20, 16, 30, 0.82)'};
+    background: ${p => getTheme(p).shell.surface};
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border-right: 1px solid ${p => p.theme?.shell?.border ?? '#3a3248'};
+    border-right: 1px solid ${p => getTheme(p).shell.border};
     z-index: 10;
 
     @media (max-width: 1024px) {
-        flex: 0 0 ${p => p.theme?.shell?.navRailCompactWidth ?? '72px'};
-        width: ${p => p.theme?.shell?.navRailCompactWidth ?? '72px'};
-        padding: 12px 6px;
+        flex: 0 0 ${p => getTheme(p).shell.navRailCompactWidth};
+        width: ${p => getTheme(p).shell.navRailCompactWidth};
+        padding: 12px 4px;
     }
     @media (max-width: 650px) {
         display: none;
@@ -325,39 +353,47 @@ const NavButton = styled.button`
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     width: 100%;
-    min-height: 60px;
-    padding: 8px 4px;
+    min-height: clamp(64px, 7.6vh, 92px);
+    padding: 10px 4px;
     border: none;
-    border-radius: 10px;
-    background: ${p => p.$active ? (p.theme?.shell?.activeBackground ?? 'rgba(221, 153, 51, 0.16)') : 'transparent'};
-    color: ${p => p.$active ? (p.theme?.shell?.activeText ?? '#f7f5fa') : (p.theme?.shell?.mutedText ?? '#bfb6ce')};
+    border-radius: ${p => getTheme(p).radius.control};
+    background: ${p => p.$active ? getTheme(p).shell.activeBackground : 'transparent'};
+    color: ${p => p.$active ? getTheme(p).shell.activeText : getTheme(p).shell.mutedText};
     font-family: inherit;
-    font-size: 11px;
+    font-size: ${p => getTheme(p).shell.navLabelSize};
     font-weight: ${p => p.$active ? 650 : 500};
+    line-height: 1.2;
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease;
+
+    span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 
     ${p => p.$active && css`
         &::before {
             content: '';
             position: absolute;
-            left: -8px;
+            left: -6px;
             top: 12px;
             bottom: 12px;
             width: 3px;
             border-radius: 0 3px 3px 0;
-            background: ${p.theme?.shell?.activeIndicator ?? '#dd9933'};
+            background: ${getTheme(p).shell.activeIndicator};
         }
     `}
 
     &:hover {
-        background: ${p => p.$active ? (p.theme?.shell?.activeBackground ?? 'rgba(221, 153, 51, 0.2)') : (p.theme?.shell?.hoverBackground ?? 'rgba(255, 255, 255, 0.09)')};
-        color: #ffffff;
+        background: ${p => p.$active ? getTheme(p).shell.activeHoverBackground : getTheme(p).shell.hoverBackground};
+        color: ${p => getTheme(p).shell.hoverText};
     }
     &:focus-visible {
-        outline: 3px solid ${p => p.theme?.colors?.hover ?? '#8dc100'};
+        outline: 3px solid ${p => getTheme(p).colors.focus};
         outline-offset: -2px;
     }
     @media (prefers-reduced-motion: reduce) { transition: none; }
@@ -368,24 +404,14 @@ const IconWrap = styled.span`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: ${p => p.$compact ? '24px' : getTheme(p).shell.navIconSize};
+    height: ${p => p.$compact ? '24px' : getTheme(p).shell.navIconSize};
 
     svg {
-        width: 24px;
-        height: 24px;
+        width: ${p => p.$wide ? '122%' : '100%'};
+        height: 100%;
+        flex-shrink: 0;
     }
-`
-
-const StatusDot = styled.span`
-    position: absolute;
-    top: -2px;
-    right: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: ${p => p.$color};
-    border: 1.5px solid ${p => p.theme?.shell?.surfaceSolid ?? '#171321'};
 `
 
 const MainContent = styled.main`
@@ -408,13 +434,13 @@ const BottomBar = styled.nav`
         display: ${p => p.$hidden ? 'none' : 'grid'};
         grid-template-columns: repeat(4, minmax(0, 1fr));
         flex: 0 0 auto;
-        min-height: ${p => p.theme?.shell?.bottomBarHeight ?? '64px'};
+        min-height: ${p => getTheme(p).shell.bottomBarHeight};
         padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)) 6px;
         box-sizing: border-box;
-        background: ${p => p.theme?.overlay?.surface ?? 'rgba(20, 16, 30, 0.94)'};
+        background: ${p => getTheme(p).shell.barSurface};
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border-top: 1px solid ${p => p.theme?.shell?.border ?? '#3a3248'};
+        border-top: 1px solid ${p => getTheme(p).shell.border};
         z-index: 15;
     }
 `
@@ -428,12 +454,13 @@ const BottomTab = styled.button`
     gap: 3px;
     min-height: 52px;
     border: none;
-    border-radius: 10px;
-    background: ${p => p.$active ? (p.theme?.shell?.activeBackground ?? 'rgba(221, 153, 51, 0.16)') : 'transparent'};
-    color: ${p => p.$active ? (p.theme?.shell?.activeText ?? '#f7f5fa') : (p.theme?.shell?.mutedText ?? '#bfb6ce')};
+    border-radius: ${p => getTheme(p).radius.control};
+    background: ${p => p.$active ? getTheme(p).shell.activeBackground : 'transparent'};
+    color: ${p => p.$active ? getTheme(p).shell.activeText : getTheme(p).shell.mutedText};
     font-family: inherit;
-    font-size: 11px;
+    font-size: ${p => getTheme(p).typography.label};
     font-weight: ${p => p.$active ? 650 : 500};
+    line-height: 1.15;
     cursor: pointer;
 
     ${p => p.$active && css`
@@ -445,27 +472,15 @@ const BottomTab = styled.button`
             right: 22%;
             height: 2.5px;
             border-radius: 0 0 3px 3px;
-            background: ${p.theme?.shell?.activeIndicator ?? '#dd9933'};
+            background: ${getTheme(p).shell.activeIndicator};
         }
     `}
 
     &:focus-visible {
-        outline: 2px solid ${p => p.theme?.colors?.hover ?? '#8dc100'};
+        outline: 2px solid ${p => getTheme(p).colors.focus};
         outline-offset: -2px;
     }
 `
-
-const useSafeDeviceStatusColor = () => {
-    try {
-        const pairing = useDevicePairing()
-        if (pairing?.isReadyToStart?.()) {
-            return '#8dc100'
-        }
-        return '#dd9933'
-    } catch {
-        return null
-    }
-}
 
 export const AppShell = ({
     selected,
@@ -488,7 +503,6 @@ export const AppShell = ({
     const navigate = useNavigate()
     const appState = useAppState()
     const ui = useAppUI()
-    const deviceStatusColor = useSafeDeviceStatusColor()
 
     const onToggleFullScreen = (key) => {
         if (key?.ctrlKey || key?.altKey || key?.metaKey) return
@@ -550,6 +564,14 @@ export const AppShell = ({
                 <ShellRoot data-testid="app-shell">
                     <TopBar>
                         <TopLeft>
+                            {!hideNav ? (
+                                <RailCorner>
+                                    <BrandHelmet
+                                        src="images/incyclist-helmet-dark.png"
+                                        alt="Incyclist"
+                                    />
+                                </RailCorner>
+                            ) : null}
                             {detailMode ? (
                                 <BackButton
                                     type="button"
@@ -559,13 +581,8 @@ export const AppShell = ({
                                     <ArrowLeftIcon size={16} />
                                     <span className="back-label">{backLabel}</span>
                                 </BackButton>
-                            ) : (
-                                <>
-                                    <BrandMark>Incyclist</BrandMark>
-                                    <BrandSeparator aria-hidden="true" />
-                                </>
-                            )}
-                            <TitleGroup>
+                            ) : null}
+                            <TitleGroup $padded={hideNav && !detailMode}>
                                 {title ? <Heading>{title}</Heading> : null}
                                 {subtitle ? <Subtitle>{subtitle}</Subtitle> : null}
                             </TitleGroup>
@@ -648,11 +665,8 @@ export const AppShell = ({
                                                 }
                                             }}
                                         >
-                                            <IconWrap>
+                                            <IconWrap $wide={id === 'devices'}>
                                                 <IconComponent color="currentColor" />
-                                                {id === 'devices' && deviceStatusColor ? (
-                                                    <StatusDot $color={deviceStatusColor} aria-hidden="true" />
-                                                ) : null}
                                             </IconWrap>
                                             <span>{label}</span>
                                         </NavButton>
@@ -678,11 +692,8 @@ export const AppShell = ({
                                         aria-current={active ? 'page' : undefined}
                                         onClick={() => openPage(id)}
                                     >
-                                        <IconWrap>
+                                        <IconWrap $compact $wide={id === 'devices'}>
                                             <IconComponent color="currentColor" />
-                                            {id === 'devices' && deviceStatusColor ? (
-                                                <StatusDot $color={deviceStatusColor} aria-hidden="true" />
-                                            ) : null}
                                         </IconWrap>
                                         <span>{shortLabel}</span>
                                     </BottomTab>

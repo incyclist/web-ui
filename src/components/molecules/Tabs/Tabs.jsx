@@ -3,6 +3,7 @@ import {Tab} from './Tab';
 import styled from 'styled-components';
 import { scrollbar } from '../../../utils/scrollbar';
 import { copyPropsExcluding } from '../../../utils';
+import { getTheme } from '../../../theme';
 
 const TabContainer = styled.div`
   display: flex;
@@ -15,13 +16,13 @@ const List = styled.ol`
     display: flex;
     flex-direction: row;
     align-items: center;
-    flex: 0 0 48px;
-    height: 48px;
+    flex: 0 0 auto;
+    min-height: 48px;
     padding: 0 12px;
     margin: 0;
     overflow-x: auto;
     overflow-y: hidden;
-    border-bottom: 1px solid ${props => props.theme?.detail?.divider || 'rgba(255, 255, 255, 0.12)'};
+    border-bottom: 1px solid ${props => getTheme(props).detail.divider};
     box-sizing: border-box;
 `
 

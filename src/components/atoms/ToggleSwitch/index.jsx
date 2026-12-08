@@ -1,6 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { EventLogger } from 'gd-eventlog'
+import { getTheme } from '../../../theme'
 
 const RowButton = styled.div`
     display: flex;
@@ -23,16 +24,16 @@ const LabelCol = styled.div`
 `
 
 const LabelText = styled.label`
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
-    font-size: 14px;
+    color: ${p => getTheme(p).detail.text};
+    font-size: ${p => getTheme(p).typography.body};
     font-weight: 500;
     line-height: 1.3;
     cursor: ${p => p.$disabled ? 'default' : 'pointer'};
 `
 
 const Description = styled.span`
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
-    font-size: 12px;
+    color: ${p => getTheme(p).detail.subtleText};
+    font-size: ${p => getTheme(p).typography.label};
     line-height: 1.35;
 `
 
@@ -53,13 +54,13 @@ const Track = styled.span`
     width: 44px;
     height: 24px;
     padding: 0;
-    border-radius: 999px;
-    border: 1px solid ${p => p.$checked ? (p.theme?.colors?.primaryButton ?? '#dd9933') : (p.theme?.input?.border ?? '#5c506a')};
-    background: ${p => p.$checked ? (p.theme?.colors?.primaryButton ?? '#dd9933') : (p.theme?.input?.background ?? '#16131d')};
+    border-radius: ${p => getTheme(p).radius.pill};
+    border: 1px solid ${p => p.$checked ? getTheme(p).status.connected : getTheme(p).input.border};
+    background: ${p => p.$checked ? getTheme(p).status.connected : getTheme(p).detail.border};
     transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 
     &:has(input:focus-visible) {
-        outline: 3px solid ${p => p.theme?.colors?.hover ?? '#8dc100'};
+        outline: 3px solid ${p => getTheme(p).colors.focus};
         outline-offset: 2px;
     }
 
@@ -76,7 +77,7 @@ const Thumb = styled.span`
     height: 18px;
     border-radius: 50%;
     pointer-events: none;
-    background: ${p => p.$checked ? '#1c1824' : '#f7f5fa'};
+    background: ${p => p.$checked ? getTheme(p).colors.primaryButtonInk : getTheme(p).detail.text};
     transform: translateX(${p => p.$checked ? '20px' : '0px'});
     transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
 

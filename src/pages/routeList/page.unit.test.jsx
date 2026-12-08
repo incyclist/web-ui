@@ -276,15 +276,15 @@ describe('RouteListPage', () => {
 
     describe('actions', () => {
 
-        test('Free Ride opens the free ride settings in-shell for the free ride card', () => {
-            const { container } = renderPage()
+        test('Free Ride opens the free ride dialog for the free ride card', () => {
+            renderPage()
             act(() => { last().onFreeRide() })
 
-            expect(container.querySelector('[data-testid="free-ride-page"]')).not.toBeNull()
-            expect(freeRideProps).toHaveLength(1)
-            expect(freeRideProps[0].card).toBe(freeRideCard)
-            expect(freeRideProps[0].inShell).toBe(true)
-            expect(typeof freeRideProps[0].onStart).toBe('function')
+            expect(mockOpenDialog).toHaveBeenCalledTimes(1)
+            const [Dialog, props] = mockOpenDialog.mock.calls[0]
+            expect(Dialog.displayName || Dialog.name).toContain('FreeRideSettingsDialog')
+            expect(props.card).toBe(freeRideCard)
+            expect(typeof props.onStart).toBe('function')
         })
 
         test('Free Ride shows "not available" and triggers a retry in the background if not initialized', () => {

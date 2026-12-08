@@ -4,6 +4,7 @@ import { EventLogger } from "gd-eventlog"
 import { Column, Row } from "../../layout/View"
 import { ErrorText } from "../../ErrorText";
 import { copyPropsExcluding } from "../../../../utils/props";
+import { getTheme } from "../../../../theme";
 
 export const innerMargin = (position,{labelPosition,innerMargin='0.4vw'}) => {
     
@@ -32,20 +33,25 @@ const Input = styled.input`
         box-sizing: border-box;
         width: ${props.$inputWidth || '100%'};
         min-width: 0;
-        height: 40px;
-        padding: 0 12px;
-        border-radius: 8px;
-        border: 1px solid ${props.theme?.input?.border ?? '#5c506a'};
-        background: ${props.disabled ? (props.theme?.input?.disabledBackground ?? 'rgba(255,255,255,0.05)') : (props.theme?.input?.background ?? '#16131d')};
-        color: ${props.theme?.input?.text ?? '#f7f5fa'};
+        min-height: 40px;
+        height: auto;
+        padding: 8px 12px;
+        border-radius: ${getTheme(props).radius.control};
+        border: 1px solid ${getTheme(props).input.border};
+        background: ${props.disabled ? getTheme(props).input.disabledBackground : getTheme(props).input.background};
+        color: ${getTheme(props).input.text};
         font-family: inherit;
-        font-size: 14px;
+        font-size: ${getTheme(props).typography.body};
+        line-height: 1.3;
         font-variant-numeric: tabular-nums;
         transition: border-color 160ms ease;
+        &:hover:not(:disabled) {
+            border-color: ${getTheme(props).input.hoverBorder};
+        }
         &:focus {
             outline: none;
-            border-color: ${props.theme?.input?.focusBorder ?? '#8dc100'};
-            box-shadow: 0 0 0 2px rgba(141, 193, 0, 0.25);
+            border-color: ${getTheme(props).input.focusBorder};
+            box-shadow: 0 0 0 2px ${getTheme(props).input.focusRing};
         }
         &:disabled {
             opacity: 0.6;
@@ -64,8 +70,8 @@ const ModernInputWrap = styled.div`
 `
 
 const UnitSuffix = styled.span`
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
-    font-size: 13px;
+    color: ${p => getTheme(p).detail.subtleText};
+    font-size: ${p => getTheme(p).typography.label};
     flex-shrink: 0;
 `
 
@@ -79,8 +85,8 @@ export const Label = styled.label`
     ${props => props.$modern && css`
         width: ${props.labelWidth || 'auto'};
         margin: 0;
-        color: ${props.theme?.detail?.text ?? '#f7f5fa'};
-        font-size: 14px;
+        color: ${getTheme(props).detail.text};
+        font-size: ${getTheme(props).typography.body};
         font-weight: 500;
         flex-shrink: 0;
     `}

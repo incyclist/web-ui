@@ -3,6 +3,7 @@ import styled, { css } from "styled-components"
 import { EventLogger } from "gd-eventlog"
 import { Row } from "../layout"
 import { Label } from "../input/base/EditField"
+import { getTheme } from "../../../theme"
 
 const Container = styled(Row)`
     text-align: ${props=> props.textAlign||'left'};
@@ -30,9 +31,9 @@ const Options = styled.div`
         width: ${props.$fullWidth ? '100%' : 'auto'};
         gap: 3px;
         padding: 3px;
-        border-radius: 10px;
-        border: 1px solid ${props.theme?.input?.border ?? '#5c506a'};
-        background: ${props.theme?.input?.background ?? '#16131d'};
+        border-radius: ${getTheme(props).radius.control};
+        border: 1px solid ${getTheme(props).input.border};
+        background: ${getTheme(props).input.background};
         box-sizing: border-box;
     `}
 `
@@ -46,24 +47,24 @@ const Option = styled.button`
     font-size: ${props => props.$fontSize || '1.3vh'};
     font-family: inherit;
     line-height: 1.4;
-    background: ${props => props.$selected ? '#dd9933' : 'rgba(255,255,255,0.1)'};
+    background: ${props => props.$selected ? getTheme(props).colors.primaryButton : 'rgba(255,255,255,0.1)'};
     color: ${props => props.$selected ? 'white' : '#EEEEEE'};
     ${props => props.$modern && css`
         flex: ${props.$fullWidth ? '1 1 0' : '0 0 auto'};
-        min-height: 34px;
+        min-height: 36px;
         min-width: 36px;
         padding: 0 10px;
-        border-radius: 7px;
-        font-size: 13px;
+        border-radius: calc(${getTheme(props).radius.control} - 2px);
+        font-size: ${getTheme(props).typography.label};
         font-weight: ${props.$selected ? 650 : 500};
-        background: ${props.$selected ? (props.theme?.colors?.primaryButton ?? '#dd9933') : 'transparent'};
-        color: ${props.$selected ? '#1c1824' : (props.theme?.detail?.text ?? '#f7f5fa')};
+        background: ${props.$selected ? getTheme(props).colors.primaryButton : 'transparent'};
+        color: ${props.$selected ? getTheme(props).colors.primaryButtonInk : getTheme(props).detail.text};
         transition: background-color 140ms ease, color 140ms ease;
         &:hover:not(:disabled) {
-            background: ${props.$selected ? (props.theme?.colors?.primaryButton ?? '#dd9933') : 'rgba(255,255,255,0.08)'};
+            background: ${props.$selected ? getTheme(props).colors.primaryButtonHover : getTheme(props).shell.hoverBackground};
         }
         &:focus-visible {
-            outline: 2px solid ${props.theme?.colors?.hover ?? '#8dc100'};
+            outline: 2px solid ${getTheme(props).colors.focus};
             outline-offset: 1px;
         }
         @media (prefers-reduced-motion: reduce) { transition: none; }

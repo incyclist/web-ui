@@ -1,38 +1,44 @@
 import React, { Component } from 'react';
 import styled from 'styled-components';
-import { AppThemeProvider } from '../../../theme';
+import { AppThemeProvider, getTheme } from '../../../theme';
 
 const Active = styled.li`
-    background: ${props => props.theme?.shell?.activeBackground || 'rgba(221, 153, 51, 0.16)'};
-    color: ${props => props.theme?.detail?.text || '#f7f5fa'};
+    background: ${props => getTheme(props).shell.activeBackground};
+    color: ${props => getTheme(props).detail.text};
     display: inline-flex;
     align-items: center;
     justify-content: center;
     list-style: none;
     margin-bottom: -1px;
     padding: 0 18px;
-    font-size: 14px;
+    font-size: ${props => getTheme(props).typography.body};
     font-weight: 650;
-    height: 48px;
-    border-bottom: 2.5px solid ${props => props.theme?.colors?.primaryButton || '#dd9933'};
+    min-height: 48px;
+    border-radius: ${props => `${getTheme(props).radius.control} ${getTheme(props).radius.control} 0 0`};
+    border-bottom: 2.5px solid ${props => getTheme(props).colors.primaryButton};
     cursor: pointer;
     white-space: nowrap;
     flex-shrink: 0;
     box-sizing: border-box;
+    &:focus-visible {
+      outline: 2px solid ${props => getTheme(props).colors.focus};
+      outline-offset: -2px;
+    }
 `
 
 const Inactive = styled.li`
     background: transparent;
-    color: ${props => props.theme?.detail?.subtleText || '#bfb6ce'};
+    color: ${props => getTheme(props).detail.subtleText};
     display: inline-flex;
     align-items: center;
     justify-content: center;
     list-style: none;
     margin-bottom: -1px;
     padding: 0 18px;
-    font-size: 14px;
+    font-size: ${props => getTheme(props).typography.body};
     font-weight: 500;
-    height: 48px;
+    min-height: 48px;
+    border-radius: ${props => `${getTheme(props).radius.control} ${getTheme(props).radius.control} 0 0`};
     border-bottom: 2.5px solid transparent;
     cursor: pointer;
     white-space: nowrap;
@@ -41,8 +47,12 @@ const Inactive = styled.li`
     transition: background-color 150ms ease, color 150ms ease;
 
     &:hover {
-      background: ${props => props.theme?.shell?.hoverBackground || 'rgba(255, 255, 255, 0.08)'};
-      color: #ffffff;
+      background: ${props => getTheme(props).shell.hoverBackground};
+      color: ${props => getTheme(props).shell.hoverText};
+    }
+    &:focus-visible {
+      outline: 2px solid ${props => getTheme(props).colors.focus};
+      outline-offset: -2px;
     }
 `
 

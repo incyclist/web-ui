@@ -288,7 +288,7 @@ export const RouteListPage =  () => {
             logger.logEvent({message:'error', fn:'onFreeRide', error:'free ride card not found'})
             return
         }
-        setActiveDetail({ type: 'freeRide', card })
+        openDialog(FreeRideSettingsDialog, { card, onStart, onCancel: closeDialog })
     }
 
     const onImportRoutes = () => {
@@ -350,14 +350,6 @@ export const RouteListPage =  () => {
                 card={activeDetail.card}
                 onStart={(settings) => { setActiveDetail(null); onStart(settings) }}
                 onAddWorkout={(settings) => { setActiveDetail(null); onAddWorkout(settings) }}
-                onCancel={closeDetail}
-            />
-        ) : activeDetail?.type === 'freeRide' ? (
-            <FreeRideSettingsDialog
-                inShell
-                closePage={closePage}
-                card={activeDetail.card}
-                onStart={(settings) => { setActiveDetail(null); onStart(settings) }}
                 onCancel={closeDetail}
             />
         ) : (

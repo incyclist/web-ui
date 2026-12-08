@@ -104,7 +104,7 @@ export default class InterfaceSettings extends PureComponent {
         const {protocols} = this.props;
  
         return (
-           <Dialog id='InterfaceSettings' level={10} log={ {interface:this.props.name}} title={this.getTitle? this.getTitle() : this.props.title} zIndex={this.props.zIndex||20} onESC={()=>this.onOK()}>
+           <Dialog id='InterfaceSettings' level={10} scrim log={ {interface:this.props.name}} title={this.getTitle? this.getTitle() : this.props.title} zIndex={this.props.zIndex||20} onESC={()=>this.onOK()}>
 
                 <ContentArea>
                     <SettingsArea>
@@ -146,8 +146,8 @@ export default class InterfaceSettings extends PureComponent {
                     </SettingsArea>
                      
                 </ContentArea>
-                <ButtonBar justify='center'>                    
-                    <Button primary={true} text='OK' onClick={()=>this.onOK()} />                    
+                <ButtonBar justify='flex-end' padding='0 20px'>                    
+                    <Button responsive shape='rounded' size='large' primary={true} no3D text='OK' onClick={()=>this.onOK()} />                    
                 </ButtonBar>
 
 

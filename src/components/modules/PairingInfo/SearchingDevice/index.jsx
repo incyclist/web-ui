@@ -1,21 +1,17 @@
 import React from 'react';
 import styled from 'styled-components';
-import AppTheme from '../../../../theme';
+import { getTheme } from '../../../../theme';
 import { ContainerTitle } from '../../../atoms/Title';
 import { AwaitedFrame, hoverFrame, tileSize } from '../tile';
-
-const style  = AppTheme.get().devices;
 
 const Container = styled.div`
     display: flex;
     position: relative;
     flex-direction: column;
     box-sizing: border-box;
-    background: rgba(28, 24, 36, 0.84);
-    border: 1px solid #3a3248;
-    border-radius: 12px;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: ${props => getTheme(props).status.idleTileBackground};
+    border: 1px solid ${props => getTheme(props).detail.border};
+    border-radius: ${props => getTheme(props).radius.panel};
     ${props => tileSize(props.$compact)}
     top: 0;
     left: 0;
@@ -27,8 +23,12 @@ const Container = styled.div`
     cursor: pointer;
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
     &:hover {
-        border-color: #dd9933;
+        background: ${props => getTheme(props).status.idleTileHoverBackground};
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    &:focus-visible {
+        outline: 3px solid ${props => getTheme(props).colors.focus};
+        outline-offset: 2px;
     }
     ${hoverFrame}
     @media (prefers-reduced-motion: reduce) { transition: none; }
@@ -36,10 +36,11 @@ const Container = styled.div`
 const Status = styled.div`
     position: absolute;
     height: 20%;
-    min-heigt: 20%
+    min-height: 20%;
     display: flex;
     flex-direction: row;
-    font-size: 2vh;
+    font-size: ${props => getTheme(props).typography.label};
+    font-weight: 600;
     justify-content: center;
     align-items: center;
     text-align: center;
@@ -51,19 +52,22 @@ const Status = styled.div`
     width: 100%;
     top: 80%;
     left:0;
-    color: white;
+    padding: 0 8px;
+    box-sizing: border-box;
+    color: ${props => getTheme(props).detail.subtleText};
 `
-
-
 
 const HelpText = styled.div`
     position: absolute;
-    top: 40%;
+    top: 38%;
     left: 0;
     width: 100%;
+    padding: 0 10px;
+    box-sizing: border-box;
     text-align: center;
-    color: white;
-    font-size: 2vh;
+    color: ${props => getTheme(props).detail.subtleText};
+    font-size: ${props => getTheme(props).typography.label};
+    line-height: 1.3;
 `
 
 export const SearchingDevice = ( {title, capability, awaited, helpText, footer, compact, onClick }) => {
@@ -75,7 +79,7 @@ export const SearchingDevice = ( {title, capability, awaited, helpText, footer, 
 
     return (
         <Container onClick={ onContainerClicked} $compact={compact}>
-            <ContainerTitle size='2.5vh' bold={true}>{title ?? capability} </ContainerTitle>
+            <ContainerTitle size='clamp(14px, 2vh, 24px)' bold={true}>{title ?? capability} </ContainerTitle>
 
             <HelpText>{helpText}</HelpText>
             <Status>{footer}</Status>
@@ -83,4 +87,3 @@ export const SearchingDevice = ( {title, capability, awaited, helpText, footer, 
         </Container>
     )
 }
-

@@ -4,6 +4,7 @@ import { Row } from "../../layout"
 import { Label } from "../base/EditField"
 import { EventLogger } from "gd-eventlog"
 import { copyPropsExcluding } from "../../../../utils/props"
+import { getTheme } from "../../../../theme"
 
 const View = styled(Row)`
     padding-bottom: ${props => props.$modern ? '0' : '1vh'};
@@ -30,23 +31,26 @@ const Select = styled.select`
         min-width: 0;
         height: auto;
         min-height: 0;
-        line-height: 1.4;
-        padding: 9px 12px;
-        border-radius: 8px;
-        border: 1px solid ${props.theme?.input?.border ?? '#5c506a'};
-        background-color: ${props.theme?.input?.background ?? '#16131d'};
-        color: ${props.theme?.input?.text ?? '#f7f5fa'};
+        line-height: 1.35;
+        padding: 8px 12px;
+        border-radius: ${getTheme(props).radius.control};
+        border: 1px solid ${getTheme(props).input.border};
+        background-color: ${getTheme(props).input.background};
+        color: ${getTheme(props).input.text};
         font-family: inherit;
-        font-size: 14px;
+        font-size: ${getTheme(props).typography.body};
         cursor: pointer;
         option {
-            background: #1c1824;
-            color: #f7f5fa;
+            background: ${getTheme(props).input.optionBackground};
+            color: ${getTheme(props).input.text};
+        }
+        &:hover:not(:disabled) {
+            border-color: ${getTheme(props).input.hoverBorder};
         }
         &:focus {
             outline: none;
-            border-color: ${props.theme?.input?.focusBorder ?? '#8dc100'};
-            box-shadow: 0 0 0 2px rgba(141, 193, 0, 0.25);
+            border-color: ${getTheme(props).input.focusBorder};
+            box-shadow: 0 0 0 2px ${getTheme(props).input.focusRing};
         }
         &:disabled {
             opacity: 0.6;

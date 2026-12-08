@@ -6,6 +6,7 @@ import { Column, Row } from "../../components/atoms/layout/View"
 import { BikeIcon } from "../../components/atoms/Icons/BikeIcon"
 import { ImportIcon } from "../../components/atoms/Icons/ImportIcon"
 import { AppShell } from "../../components/molecules/AppShell"
+import { getTheme } from "../../theme"
 import { Dropzone } from "../../components/molecules"
 import { RoutesTable } from "../../components/modules/Search/RoutesTable"
 import { RouteTiles } from "../../components/modules/Search/RouteTiles"
@@ -59,11 +60,11 @@ const DropOverlay = styled(Dropzone)`
     box-sizing: border-box;
     margin: 0;
     z-index: 20;
-    background-color: rgba(0,0,0,0.6);
+    background-color: ${props => getTheme(props).card.dropOverlayBackground};
     border-width: 3px;
-    border-color: #dd9933;
-    border-radius: 8px;
-    color: white;
+    border-color: ${props => getTheme(props).card.dropOverlayBorder};
+    border-radius: ${props => getTheme(props).radius.control};
+    color: ${props => getTheme(props).detail.text};
 `
 
 const DropOverlayTitle = styled.div`

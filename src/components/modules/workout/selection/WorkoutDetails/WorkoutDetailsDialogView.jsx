@@ -1,25 +1,26 @@
 import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { TrashIcon } from '@primer/octicons-react'
-import { AppThemeProvider } from '../../../../../theme'
+import { AppThemeProvider, getTheme } from '../../../../../theme'
 import { Button, EditNumber, ToggleSwitch } from '../../../../atoms'
 import { AttachmentChip, MessageBox, WorkoutGraph } from '../../../../molecules'
 import { AppShell } from '../../../../molecules/AppShell'
 import {
-    DetailLayout, DetailGrid, DetailStageColumn, VisualStage, ConfigPanel,
-    SectionDivider, MetricStrip, MetricItem, DetailProse
+    DetailLayout, KeyFiguresStrip, KeyFigure, DetailGrid, DetailStageColumn, VisualStage,
+    ConfigPanel, PanelHeading, SectionDivider, DetailProse
 } from '../../../../molecules/DetailLayout'
 import { WorkoutCategorySelect } from '../WorkoutCategorySelect'
 
 const GraphStage = styled(VisualStage)`
-    height: 340px;
-    min-height: 220px;
-    padding: 16px 12px 10px 12px;
+    height: clamp(280px, 42vh, 460px);
+    min-height: 240px;
+    padding: 16px 14px 10px 14px;
     display: flex;
     flex-direction: column;
 
     @media (max-width: 650px) {
         height: 230px;
+        min-height: 210px;
         padding: 10px 8px 6px 8px;
     }
 `
@@ -32,14 +33,8 @@ const GraphInner = styled.div`
 `
 
 const DescriptionCard = styled(ConfigPanel)`
-    gap: 6px;
-`
-
-const SectionLabel = styled.h2`
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    flex: 1 0 auto;
+    gap: 8px;
 `
 
 const CategoryWrap = styled.div`
@@ -52,8 +47,8 @@ const StandaloneFrame = styled.div`
     width: 100%;
     height: 100%;
     min-height: 100vh;
-    background: ${p => p.theme?.overlay?.surface ?? '#161220'};
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    background: ${p => getTheme(p).overlay.surface};
+    color: ${p => getTheme(p).detail.text};
 `
 
 const StandaloneHeader = styled.header`
@@ -61,10 +56,10 @@ const StandaloneHeader = styled.header`
     align-items: center;
     min-height: 56px;
     padding: 0 24px;
-    border-bottom: 1px solid ${p => p.theme?.detail?.divider ?? 'rgba(255,255,255,0.1)'};
+    border-bottom: 1px solid ${p => getTheme(p).detail.divider};
     h1 {
         margin: 0;
-        font-size: 20px;
+        font-size: ${p => getTheme(p).typography.title};
         font-weight: 650;
     }
 `
@@ -81,10 +76,10 @@ const InfoRow = styled.div`
     align-items: center;
     justify-content: space-between;
     min-height: 40px;
-    font-size: 14px;
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    font-size: ${p => getTheme(p).typography.body};
+    color: ${p => getTheme(p).detail.text};
     span.label {
-        color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
+        color: ${p => getTheme(p).detail.subtleText};
     }
 `
 
@@ -131,41 +126,41 @@ export const WorkoutDetailsDialogView = ({
         onDelete?.()
     }
 
-    const footerLeft = (
-        <>
-            <Button
-                text="Cancel"
-                responsive
-                shape="rounded"
-                size="large"
-                ghost
-                no3D
-                onClick={onCancel}
-            />
-            {canDelete ? (
-                <Button
-                    responsive
-                    shape="rounded"
-                    size="large"
-                    danger
-                    no3D
-                    onClick={onDeleteClicked}
-                >
-                    <TrashIcon size={16} /> Delete
-                </Button>
-            ) : null}
-        </>
-    )
+    // Rule 2: Delete sits bottom left alone. Pages have no Cancel (← Back does that).
+    // Dialogs keep Cancel directly left of forward actions, with primary (Start) last on the right.
+    const footerLeft = canDelete ? (
+        <Button
+            responsive
+            shape="rounded"
+            size="large"
+            danger
+            no3D
+            onClick={onDeleteClicked}
+        >
+            <TrashIcon size={16} /> Delete
+        </Button>
+    ) : null
 
     const footerRight = (
         <>
+            {!inShell ? (
+                <Button
+                    text="Cancel"
+                    responsive
+                    shape="rounded"
+                    size="large"
+                    ghost
+                    no3D
+                    onClick={onCancel}
+                />
+            ) : null}
             {canAddRoute ? (
                 <Button
                     text="Add Route"
                     responsive
                     shape="rounded"
                     size="large"
-                    outline
+                    ghost
                     no3D
                     onClick={onAddRoute}
                 />
@@ -191,6 +186,39 @@ export const WorkoutDetailsDialogView = ({
             footerLeft={footerLeft}
             footerRight={footerRight}
         >
+            {/* Zone 1: Key figures across the top */}
+            <KeyFiguresStrip aria-label="Workout summary">
+                <KeyFigure>
+                    <strong>{duration || 'unknown'}</strong>
+                    <small>Duration</small>
+                </KeyFigure>
+                {stress !== undefined ? (
+                    <KeyFigure>
+                        <strong>{stress || 'unknown'}</strong>
+                        <small>Stress</small>
+                    </KeyFigure>
+                ) : null}
+                {ftpRequired ? (
+                    <KeyFigure>
+                        <strong>{`${state.ftp ?? 200} W`}</strong>
+                        <small>FTP</small>
+                    </KeyFigure>
+                ) : null}
+                {!isScheduledEntry && group ? (
+                    <KeyFigure>
+                        <strong>{group}</strong>
+                        <small>Collection</small>
+                    </KeyFigure>
+                ) : null}
+                {isScheduledEntry && dateStr ? (
+                    <KeyFigure>
+                        <strong>{dateStr}</strong>
+                        <small>Scheduled</small>
+                    </KeyFigure>
+                ) : null}
+            </KeyFiguresStrip>
+
+            {/* Zones 2–4: Power profile + Description on left, Workout settings on right */}
             <DetailGrid>
                 <DetailStageColumn>
                     <GraphStage className="graph">
@@ -201,27 +229,14 @@ export const WorkoutDetailsDialogView = ({
 
                     {resolvedDescription ? (
                         <DescriptionCard>
-                            <SectionLabel>Overview</SectionLabel>
+                            <PanelHeading>Description</PanelHeading>
                             <DetailProse>{resolvedDescription}</DetailProse>
                         </DescriptionCard>
                     ) : null}
                 </DetailStageColumn>
 
                 <ConfigPanel>
-                    <MetricStrip $cols={stress !== undefined ? 2 : 1}>
-                        <MetricItem>
-                            <strong>{duration || 'unknown'}</strong>
-                            <small>Duration</small>
-                        </MetricItem>
-                        {stress !== undefined ? (
-                            <MetricItem>
-                                <strong>{stress || 'unknown'}</strong>
-                                <small>Stress</small>
-                            </MetricItem>
-                        ) : null}
-                    </MetricStrip>
-
-                    <SectionDivider />
+                    <PanelHeading>Workout settings</PanelHeading>
 
                     <ControlList>
                         {ftpRequired ? (

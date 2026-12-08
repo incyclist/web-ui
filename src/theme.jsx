@@ -4,11 +4,22 @@ import { ThemeProvider } from "styled-components"
 const base = {
     text: "black",
     theme: "#8dc100",
-    link: "#8dc100",
+    link: "#8cc4ff",
     hover: "#8dc100",
+    focus: "#8cc4ff",
+    focusRing: "rgba(140, 196, 255, 0.30)",
     searching: "darkgrey",
     failed: "darkred",
     primaryButton: "#dd9933",
+    primaryButtonHover: "#e8ac4f",
+    primaryButtonInk: "#1c1824",
+    amberTint: "rgba(221, 153, 51, 0.18)",
+    amberHoverTint: "rgba(221, 153, 51, 0.28)",
+    amberSoftText: "#f1c27d",
+    controlBorder: "#7d7090",
+    controlBorderHover: "#a296b5",
+    surfaceHover: "rgba(255, 255, 255, 0.14)",
+    surfaceTint: "rgba(255, 255, 255, 0.06)",
     secondaryButton: "none",
     normalButton: "#dd9933",
     disabledButton: "lightgrey",
@@ -48,6 +59,20 @@ const text = {
     normal: base.text
 }
 
+const typographyTokens = {
+    label: 'clamp(13px, 1.3vh, 22px)',
+    body: 'clamp(15px, 1.6vh, 26px)',
+    title: 'clamp(20px, 2.4vh, 40px)',
+    keyFigure: 'clamp(26px, 3.4vh, 60px)',
+}
+
+const radiusTokens = {
+    control: '8px',
+    panel: '12px',
+    dialog: '16px',
+    pill: '999px',
+}
+
 const cardTokens = {
     background: '#1c1824',
     border: '#3a3248',
@@ -55,12 +80,12 @@ const cardTokens = {
     highlightBorder: base.primaryButton,
     highlightAccent: base.primaryButton,
     highlightGlow: 'rgba(221, 153, 51, 0.16)',
-    focusOutline: base.hover,
+    focusOutline: base.focus,
     text: '#f7f5fa',
     subtleText: '#bfb6ce',
     mutedText: '#a99db9',
     previewBackground: '#252330',
-    actionBorder: '#5c506a',
+    actionBorder: base.controlBorder,
     skeletonBackground: '#393244',
     logoSurface: '#f7f5fa',
     dropOverlayBackground: 'rgba(0, 0, 0, 0.6)',
@@ -69,28 +94,34 @@ const cardTokens = {
 }
 
 const shellTokens = {
-    surface: 'rgba(20, 16, 30, 0.82)',
+    surface: 'rgba(20, 16, 30, 0.92)',
+    barSurface: 'rgba(20, 16, 30, 0.94)',
     surfaceSolid: '#171321',
     border: '#3a3248',
+    utilityBorder: '#4a4058',
     text: '#f7f5fa',
     mutedText: '#bfb6ce',
-    activeBackground: 'rgba(221, 153, 51, 0.16)',
+    activeBackground: base.amberTint,
+    activeHoverBackground: base.amberHoverTint,
     activeText: '#f7f5fa',
     activeIndicator: base.primaryButton,
-    hoverBackground: 'rgba(255, 255, 255, 0.09)',
+    hoverBackground: 'rgba(255, 255, 255, 0.11)',
     hoverText: '#ffffff',
-    menuBarHeight: '56px',
-    navRailWidth: '80px',
-    navRailCompactWidth: '72px',
+    menuBarHeight: 'clamp(56px, 6.2vh, 76px)',
+    navRailWidth: 'clamp(92px, 10vh, 136px)',
+    navRailCompactWidth: 'clamp(84px, 9vh, 116px)',
+    navIconSize: 'clamp(28px, 3.2vh, 42px)',
+    navLabelSize: 'clamp(13px, 1.25vh, 16px)',
     bottomBarHeight: '64px',
 }
 
 const detailTokens = {
-    surface: 'rgba(22, 18, 32, 0.88)',
-    panelBackground: 'linear-gradient(180deg, rgba(44, 14, 38, 0.62) 0%, rgba(24, 16, 48, 0.72) 100%)',
+    surface: 'rgba(28, 24, 36, 0.95)',
+    panelBackground: 'rgba(28, 24, 36, 0.95)',
     stageBackground: '#252330',
+    insetBorder: 'rgba(20, 16, 30, 0.9)',
     border: '#3a3248',
-    divider: 'rgba(255, 255, 255, 0.10)',
+    divider: '#3a3248',
     text: '#f7f5fa',
     subtleText: '#bfb6ce',
     mutedText: '#a99db9',
@@ -98,8 +129,11 @@ const detailTokens = {
 
 const inputTokens = {
     background: '#16131d',
-    border: '#5c506a',
-    focusBorder: base.hover,
+    optionBackground: '#1c1824',
+    border: base.controlBorder,
+    hoverBorder: base.controlBorderHover,
+    focusBorder: base.focus,
+    focusRing: base.focusRing,
     text: '#f7f5fa',
     placeholder: '#a99db9',
     disabledBackground: 'rgba(255, 255, 255, 0.05)',
@@ -107,16 +141,27 @@ const inputTokens = {
 
 const overlayTokens = {
     scrim: 'rgba(8, 6, 14, 0.68)',
-    surface: 'rgba(22, 18, 32, 0.96)',
+    surface: 'rgba(28, 24, 36, 0.96)',
+    shadow: '0 20px 56px rgba(0, 0, 0, 0.65)',
 }
 
 const statusTokens = {
     danger: '#e5534b',
     dangerText: '#f7a19c',
-    dangerHoverBackground: 'rgba(229, 83, 75, 0.18)',
+    dangerHoverBackground: 'rgba(229, 83, 75, 0.22)',
+    dangerTileBackground: 'rgba(70, 24, 30, 0.95)',
     connected: '#8dc100',
+    connectedText: '#c6ec5c',
+    connectedSurface: '#2e7d32',
+    connectedTileBackground: 'linear-gradient(180deg, rgba(141, 193, 0, 0.30), rgba(40, 35, 50, 0.95) 70%)',
     searching: '#dd9933',
+    searchingText: '#f1c27d',
     offline: '#e5534b',
+    idle: '#7d7090',
+    idleTileBackground: 'rgba(40, 35, 50, 0.95)',
+    idleTileHoverBackground: 'rgba(54, 47, 68, 0.96)',
+    neutralPill: '#2c2638',
+    failedPill: '#b8322b',
 }
 
 const _default = {
@@ -215,6 +260,8 @@ const _default = {
     input: inputTokens,
     overlay: overlayTokens,
     status: statusTokens,
+    typography: typographyTokens,
+    radius: radiusTokens,
     colors: base
 }
 
@@ -336,13 +383,15 @@ export const newUITheme = {
         shirt: 'white'//'#FFD700'
     },
     url: {
-        color: 'cyan'
+        color: base.link
     },
     shell: shellTokens,
     detail: detailTokens,
     input: inputTokens,
     overlay: overlayTokens,
     status: statusTokens,
+    typography: typographyTokens,
+    radius: radiusTokens,
     colors: base,
 }
 
@@ -392,6 +441,8 @@ class Theme {
 }
 
 const AppTheme = new Theme()
+
+export const getTheme = (props) => (props?.theme && Object.keys(props.theme).length > 0 ? props.theme : AppTheme.get())
 
 export const AppThemeProvider = (props)=> <ThemeProvider theme={AppTheme.get()} {...props}/>
 

@@ -1,44 +1,25 @@
-import React, { useEffect, useState } from 'react'
-import styled, { css } from 'styled-components'
+import React, { useEffect, useMemo, useState } from 'react'
+import styled from 'styled-components'
 import { FileDirectoryIcon } from '@primer/octicons-react'
 import { useUnitConverter } from 'incyclist-services'
 import { EventLogger } from 'gd-eventlog'
 
-import { AppThemeProvider } from '../../../../theme'
+import { AppThemeProvider, getTheme } from '../../../../theme'
 import {
-    Button, EditNumber, SingleSelect, Column, Row,
+    Button, EditNumber, SingleSelect,
     Text, Loader, EditText, ErrorBoundary, Image, Center, ErrorText, SegmentedControl, ToggleSwitch
 } from '../../../atoms'
 import { Dropzone, FreeMap, ElevationGraph, VideoProbe, AttachmentChip } from '../../../molecules'
 import { AppShell } from '../../../molecules/AppShell'
 import {
-    DetailLayout, DetailGrid, DetailStageColumn, VisualStage, ConfigPanel,
-    SectionDivider, MetricStrip, MetricItem
+    DetailLayout, KeyFiguresStrip, KeyFigure, DetailGrid, DetailStageColumn, VisualStage,
+    ConfigPanel, PanelHeading, SectionDivider
 } from '../../../molecules/DetailLayout'
 import { VideoPreview } from '../../video'
 
-const MediaGrid = styled.div`
-    display: grid;
-    grid-template-columns: ${p => p.$dual ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'};
-    gap: 12px;
-    width: 100%;
-
-    @media (max-width: 820px) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-`
-
-const MobileMediaSwitch = styled.div`
-    display: none;
-    @media (max-width: 820px) {
-        display: flex;
-        justify-content: flex-start;
-    }
-`
-
-const MediaCard = styled(VisualStage)`
-    height: 290px;
-    min-height: 240px;
+const MainVisualStage = styled(VisualStage)`
+    height: clamp(280px, 42vh, 460px);
+    min-height: 260px;
 
     > img {
         display: block;
@@ -47,33 +28,114 @@ const MediaCard = styled(VisualStage)`
         object-fit: cover;
     }
 
-    @media (max-width: 820px) {
-        height: 230px;
-        ${p => p.$hideOnMobile && css`
-            display: none;
-        `}
+    @media (max-width: 650px) {
+        height: 240px;
+        min-height: 220px;
     }
 `
 
+const MediaToggleBar = styled.div`
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 410;
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: ${p => getTheme(p).radius.control};
+    background: ${p => getTheme(p).shell.surface};
+    border: 1px solid ${p => getTheme(p).detail.border};
+`
+
+const MediaToggleButton = styled.button`
+    border: none;
+    border-radius: calc(${p => getTheme(p).radius.control} - 2px);
+    padding: 6px 14px;
+    min-height: 32px;
+    font-family: inherit;
+    font-size: ${p => getTheme(p).typography.label};
+    font-weight: ${p => p.$active ? 650 : 500};
+    background: ${p => p.$active ? getTheme(p).colors.primaryButton : 'transparent'};
+    color: ${p => p.$active ? getTheme(p).colors.primaryButtonInk : getTheme(p).detail.text};
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+
+    &:hover {
+        background: ${p => p.$active ? getTheme(p).colors.primaryButtonHover : getTheme(p).shell.hoverBackground};
+    }
+    &:focus-visible {
+        outline: 2px solid ${p => getTheme(p).colors.focus};
+        outline-offset: 1px;
+    }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+`
+
+const MediaInsetButton = styled.button`
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 410;
+    width: clamp(120px, 24%, 220px);
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    border-radius: ${p => getTheme(p).radius.control};
+    border: 2px solid ${p => getTheme(p).detail.insetBorder};
+    background: ${p => getTheme(p).detail.stageBackground};
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    transition: border-color 150ms ease, transform 150ms ease;
+
+    > img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+    }
+
+    &:hover {
+        border-color: ${p => getTheme(p).colors.controlBorderHover};
+        transform: translateY(-1px);
+    }
+    &:focus-visible {
+        outline: 3px solid ${p => getTheme(p).colors.focus};
+        outline-offset: 2px;
+    }
+
+    @media (max-width: 650px) {
+        display: none;
+    }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+`
+
+const InsetInner = styled.div`
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+`
+
 const ElevationStage = styled(VisualStage)`
-    height: 168px;
-    min-height: 144px;
-    padding: 10px 12px 6px 12px;
+    flex: 1 0 auto;
+    height: clamp(160px, 20vh, 220px);
+    min-height: 156px;
+    padding: 12px 14px 8px 14px;
+    background: ${p => getTheme(p).detail.panelBackground};
     display: flex;
     flex-direction: column;
     opacity: ${p => p.$dimmed ? 0.6 : 1};
     transition: opacity 160ms ease;
 
     @media (max-width: 650px) {
-        height: 144px;
-        padding: 8px 8px 4px 8px;
+        height: 148px;
+        padding: 8px 10px 6px 10px;
     }
 `
 
 const StageLabel = styled.div`
-    font-size: 12px;
+    font-size: ${p => getTheme(p).typography.label};
     font-weight: 600;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
+    color: ${p => getTheme(p).detail.subtleText};
     margin-bottom: 6px;
     flex-shrink: 0;
 `
@@ -93,8 +155,8 @@ const OfflineCard = styled.div`
     height: 100%;
     padding: 20px;
     text-align: center;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
-    font-size: 14px;
+    color: ${p => getTheme(p).detail.subtleText};
+    font-size: ${p => getTheme(p).typography.body};
     line-height: 1.5;
     box-sizing: border-box;
 `
@@ -107,14 +169,14 @@ const MissingVideoCard = styled.div`
     height: 100%;
     padding: 16px;
     box-sizing: border-box;
-    background: rgba(24, 16, 28, 0.92);
-    border: 1px solid ${p => p.theme?.status?.danger ?? '#e5534b'};
-    border-radius: 12px;
+    background: ${p => getTheme(p).detail.panelBackground};
+    border: 1px solid ${p => getTheme(p).status.danger};
+    border-radius: ${p => getTheme(p).radius.panel};
 `
 
 const ErrorPath = styled.div`
-    font-size: 12px;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
+    font-size: ${p => getTheme(p).typography.label};
+    color: ${p => getTheme(p).detail.subtleText};
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -127,15 +189,6 @@ const DropSlot = styled.div`
     display: flex;
 `
 
-const RouteMetaLine = styled.div`
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    font-size: 13px;
-    color: ${p => p.theme?.detail?.subtleText ?? '#bfb6ce'};
-`
-
 const ControlGroup = styled.div`
     display: flex;
     flex-direction: column;
@@ -144,22 +197,27 @@ const ControlGroup = styled.div`
 `
 
 const SmoothingCopy = styled.div`
-    min-height: 38px;
+    min-height: 40px;
     opacity: ${p => p.$dimmed ? 0.6 : 1};
     transition: opacity 160ms ease;
 `
 
 const SmoothingNote = styled.div`
-    font-size: 12px;
+    font-size: ${p => getTheme(p).typography.label};
     line-height: 1.35;
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    color: ${p => getTheme(p).detail.text};
 `
 
 const SmoothingDetail = styled.div`
-    font-size: 12px;
+    font-size: ${p => getTheme(p).typography.label};
     line-height: 1.35;
-    color: ${p => p.theme?.detail?.mutedText ?? '#a99db9'};
+    color: ${p => getTheme(p).detail.mutedText};
     padding-top: 2px;
+`
+
+const StatusNote = styled.div`
+    font-size: ${p => getTheme(p).typography.label};
+    color: ${p => getTheme(p).detail.subtleText};
 `
 
 const StatusBanner = styled.div`
@@ -167,9 +225,9 @@ const StatusBanner = styled.div`
     flex-direction: column;
     gap: 10px;
     padding: 12px;
-    border-radius: 10px;
-    border: 1px solid ${p => p.$error ? (p.theme?.status?.danger ?? '#e5534b') : (p.theme?.detail?.border ?? '#3a3248')};
-    background: rgba(20, 16, 30, 0.72);
+    border-radius: ${p => getTheme(p).radius.control};
+    border: 1px solid ${p => p.$error ? getTheme(p).status.danger : getTheme(p).detail.border};
+    background: ${p => getTheme(p).input.background};
 `
 
 const StatusRow = styled.div`
@@ -186,8 +244,8 @@ const StandaloneFrame = styled.div`
     width: 100%;
     height: 100%;
     min-height: 100vh;
-    background: ${p => p.theme?.overlay?.surface ?? '#161220'};
-    color: ${p => p.theme?.detail?.text ?? '#f7f5fa'};
+    background: ${p => getTheme(p).overlay.surface};
+    color: ${p => getTheme(p).detail.text};
 `
 
 const StandaloneHeader = styled.header`
@@ -196,10 +254,10 @@ const StandaloneHeader = styled.header`
     justify-content: space-between;
     min-height: 56px;
     padding: 0 24px;
-    border-bottom: 1px solid ${p => p.theme?.detail?.divider ?? 'rgba(255,255,255,0.1)'};
+    border-bottom: 1px solid ${p => getTheme(p).detail.divider};
     h1 {
         margin: 0;
-        font-size: 20px;
+        font-size: ${p => getTheme(p).typography.title};
         font-weight: 650;
     }
 `
@@ -219,6 +277,18 @@ const formatDelta = (smoothed, original) => {
     return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`
 }
 
+const computeMaxGradient = (routeDescr, points) => {
+    if (Number.isFinite(routeDescr?.maxSlope)) return `${routeDescr.maxSlope.toFixed(1)} %`
+    if (!Array.isArray(points) || points.length === 0) return null
+    let maxSlope = -Infinity
+    for (const pt of points) {
+        if (Number.isFinite(pt?.slope) && pt.slope > maxSlope) {
+            maxSlope = pt.slope
+        }
+    }
+    return Number.isFinite(maxSlope) && maxSlope > 0 ? `${maxSlope.toFixed(1)} %` : null
+}
+
 export const RouteDetails = ({
     route, markers, segment, startPos, endPos, realityFactor,
     downloadProgress, convertOngoing, convertSupported, convertProgress, activeRides, convertError,
@@ -233,13 +303,20 @@ export const RouteDetails = ({
     inShell = false, shellSelected = 'routes', backLabel = 'Routes', closePage
 }) => {
     const [initialized, setInitialized] = useState(false)
-    const [mobileMediaTab, setMobileMediaTab] = useState('map')
 
     const routeDescr = route?.description ?? {}
     const routeData = route?.details ?? {}
     const points = routeDescr?.points ?? routeData?.points
 
     if (routeData && !routeData.points) routeData.points = points
+
+    const { previewUrl, videoUrl, videoFormat, isLocal, requiresDownload, isDownloaded, hasVideo } = routeDescr || {}
+    const hasMapPanel = Boolean(points && routeDescr?.hasGpx)
+    const hasVideoPanel = Boolean(hasVideo || videoMissing || videoChecking || previewUrl || videoUrl)
+    const dualMedia = hasMapPanel && hasVideoPanel
+
+    // Default to video when both visuals exist so video preview stays immediately visible with map inset
+    const [activeMedia, setActiveMedia] = useState(hasVideoPanel ? 'video' : 'map')
 
     const dataFromProps = {
         startPos: startPos === undefined ? { value: 0, unit: totalDistance?.unit ?? 'km' } : startPos,
@@ -421,10 +498,8 @@ export const RouteDetails = ({
         setData(prev => ({ ...prev, showPrev: value }))
     }
 
-    const getRouteType = () => {
-        const { isLoop, hasVideo: vid } = routeDescr
-        return `${vid ? 'Video' : 'GPX'} - ${isLoop ? 'Loop' : 'Point to Point'}`
-    }
+    const getRouteTypeShort = () => (routeDescr?.isLoop ? 'Loop' : 'Point to Point')
+    const getRouteMediaSubtitle = () => [hasVideo ? 'Video' : 'GPX', videoFormat ? videoFormat.toUpperCase() : null].filter(Boolean).join(' · ')
 
     const parseConvertError = (error) => {
         const parts = String(error ?? '').split(':')
@@ -454,6 +529,7 @@ export const RouteDetails = ({
 
     const gradient = smoothingOn ? smoothing.smoothedGradient : undefined
     const smoothingBarelyVisible = gradient?.hasVisibleEffect === false
+    const maxGradientText = useMemo(() => computeMaxGradient(routeDescr, points), [routeDescr, points])
 
     const buildSmoothingDetail = () => {
         if (!smoothingOn) return '\u00A0'
@@ -468,7 +544,6 @@ export const RouteDetails = ({
         return `${gradientPart}This ride records ${smoothedElevationValue} ${elevationUnit} elevation gain instead of ${routeElevation} ${elevationUnit}.`
     }
 
-    const { previewUrl, videoUrl, videoFormat, isLocal, requiresDownload, isDownloaded, hasVideo } = routeDescr || {}
     const localVideoFile = hasVideo && (isLocal && !videoUrl?.startsWith('http'))
 
     const showStopDownload = downloadOngoing && !requestVideoDir && (downloadProgress !== 100 && downloadError === undefined)
@@ -497,12 +572,56 @@ export const RouteDetails = ({
         if (onVideoSelected) onDrop = onVideoSelected
     }
 
-    const hasMapPanel = Boolean(points && routeDescr?.hasGpx)
-    const hasVideoPanel = Boolean(hasVideo || videoMissing || videoChecking || previewUrl || videoUrl)
-    const dualMedia = hasMapPanel && hasVideoPanel
-
+    const resolvedMedia = dualMedia ? activeMedia : (hasVideoPanel ? 'video' : 'map')
     const titleText = route?.title ?? routeDescr?.title ?? 'Route Details'
-    const subtitleText = [getRouteType(), videoFormat ? videoFormat.toUpperCase() : null].filter(Boolean).join(' · ')
+    const subtitleText = [getRouteMediaSubtitle(), getRouteTypeShort()].filter(Boolean).join(' · ')
+
+    const renderMapContent = (interactive) => (
+        !isOnline ? (
+            <OfflineCard>
+                <strong>You are offline (no network)</strong>
+                <span>Map cannot be displayed</span>
+            </OfflineCard>
+        ) : (
+            <FreeMap
+                zoomControl={interactive}
+                points={points}
+                startPos={0}
+                draggable={interactive && canChangeStartpos}
+                marker={startMarker}
+                onPositionChanged={interactive ? onStartPosChanged : undefined}
+            />
+        )
+    )
+
+    const renderVideoContent = () => (
+        <>
+            {previewUrl && !videoMissing && hasVideo ? (
+                <Image width="100%" height="100%" src={previewUrl} />
+            ) : null}
+
+            {!previewUrl && videoUrl && !videoChecking && !videoMissing ? (
+                <VideoPreview url={videoUrl} background="none" autoPlay={false} />
+            ) : null}
+
+            {videoChecking ? <Center><Loader /></Center> : null}
+
+            {videoMissing ? (
+                <MissingVideoCard>
+                    <div>
+                        <ErrorText size="14px">
+                            <b>Video file could not be opened:</b>
+                            <ErrorPath title={videoPath}>{videoPath}</ErrorPath>
+                        </ErrorText>
+                        <Text size="13px">Please select the correct video file</Text>
+                    </div>
+                    <DropSlot>
+                        <Dropzone label="Upload Video" onDrop={onDrop} multiple={false} filters={filters} />
+                    </DropSlot>
+                </MissingVideoCard>
+            ) : null}
+        </>
+    )
 
     const wrap = (inner) => {
         if (inShell) {
@@ -538,7 +657,7 @@ export const RouteDetails = ({
                 {wrap(
                     <DetailLayout
                         onEscape={onCancelClicked}
-                        footerRight={
+                        footerRight={!inShell ? (
                             <Button
                                 text="Cancel"
                                 responsive
@@ -549,7 +668,7 @@ export const RouteDetails = ({
                                 no3D
                                 onClick={onCancelClicked}
                             />
-                        }
+                        ) : null}
                     >
                         <Center style={{ minHeight: '320px' }}><Loader /></Center>
                     </DetailLayout>
@@ -560,30 +679,29 @@ export const RouteDetails = ({
 
     if (!initialized) return false
 
-    const footerLeft = (
-        <>
-            <Button
-                text="Cancel"
-                responsive
-                shape="rounded"
-                size="large"
-                ghost
-                no3D
-                primary={!canStart && !isOnline}
-                onClick={onCancelClicked}
-            />
-        </>
-    )
-
+    // Rule 2: Pages have no Cancel (← Back does that); standalone/dialog keeps Cancel left of forward actions.
+    // Primary action is always last on the bottom right.
     const footerRight = (
         <>
+            {!inShell ? (
+                <Button
+                    text="Cancel"
+                    responsive
+                    shape="rounded"
+                    size="large"
+                    ghost
+                    no3D
+                    primary={!canStart && !isOnline}
+                    onClick={onCancelClicked}
+                />
+            ) : null}
             {showConvert ? (
                 <Button
                     text="Convert"
                     responsive
                     shape="rounded"
                     size="large"
-                    outline
+                    ghost
                     no3D
                     onClick={onConvertClicked}
                 />
@@ -595,7 +713,7 @@ export const RouteDetails = ({
                     shape="rounded"
                     size="large"
                     primary={!showStart && isOnline}
-                    outline={showStart || !isOnline}
+                    ghost={showStart || !isOnline}
                     disabled={!isOnline}
                     no3D
                     onClick={onDownloadClicked}
@@ -607,7 +725,7 @@ export const RouteDetails = ({
                     responsive
                     shape="rounded"
                     size="large"
-                    outline
+                    ghost
                     disabled={!canStart}
                     no3D
                     onClick={onAddWorkoutClicked}
@@ -641,77 +759,76 @@ export const RouteDetails = ({
                         attachment={attachedWorkout ? (
                             <AttachmentChip label="Workout" name={attachedWorkout.title} onClear={onClearWorkout} />
                         ) : null}
-                        footerLeft={footerLeft}
                         footerRight={footerRight}
                     >
+                        {/* Zone 1: Key figures across the top */}
+                        <KeyFiguresStrip aria-label="Route summary">
+                            <KeyFigure>
+                                <strong id="Distance">{distanceVal !== undefined ? `${distanceVal} ${distanceUnit}` : '—'}</strong>
+                                <small>Distance</small>
+                            </KeyFigure>
+                            <KeyFigure>
+                                <strong id="Elevation">{elevationVal !== undefined ? `${elevationVal} ${elevationUnit}` : '—'}</strong>
+                                <small>Ascent</small>
+                                {showSmoothedElevation ? (
+                                    <span id="Smoothed" className="delta" style={{ opacity: smoothingComputing ? 0.6 : 1 }}>
+                                        {`${smoothedElevationValue} ${elevationUnit} (${formatDelta(smoothedElevationValue, routeElevation)} ${elevationUnit})`}
+                                    </span>
+                                ) : null}
+                            </KeyFigure>
+                            {maxGradientText ? (
+                                <KeyFigure>
+                                    <strong>{maxGradientText}</strong>
+                                    <small>Max. gradient</small>
+                                </KeyFigure>
+                            ) : null}
+                            <KeyFigure>
+                                <strong>{getRouteTypeShort()}</strong>
+                                <small>{getRouteMediaSubtitle()}</small>
+                            </KeyFigure>
+                        </KeyFiguresStrip>
+
+                        {/* Zones 2–4: Main visual + Elevation profile on left, Ride settings column on right */}
                         <DetailGrid>
                             <DetailStageColumn>
-                                {dualMedia ? (
-                                    <MobileMediaSwitch>
-                                        <SegmentedControl
-                                            modern
-                                            name="route-media-view"
-                                            options={[
-                                                { value: 'map', label: 'Map' },
-                                                { value: 'video', label: 'Video' },
-                                            ]}
-                                            value={mobileMediaTab}
-                                            onValueChange={setMobileMediaTab}
-                                        />
-                                    </MobileMediaSwitch>
-                                ) : null}
-
                                 {(hasMapPanel || hasVideoPanel) ? (
-                                    <MediaGrid $dual={dualMedia}>
-                                        {hasMapPanel ? (
-                                            <MediaCard $hideOnMobile={dualMedia && mobileMediaTab !== 'map'}>
-                                                {!isOnline ? (
-                                                    <OfflineCard>
-                                                        <strong>You are offline (no network)</strong>
-                                                        <span>Map cannot be displayed</span>
-                                                    </OfflineCard>
-                                                ) : (
-                                                    <FreeMap
-                                                        zoomControl={true}
-                                                        points={points}
-                                                        startPos={0}
-                                                        draggable={canChangeStartpos}
-                                                        marker={startMarker}
-                                                        onPositionChanged={onStartPosChanged}
-                                                    />
-                                                )}
-                                            </MediaCard>
+                                    <MainVisualStage>
+                                        {dualMedia ? (
+                                            <MediaToggleBar role="group" aria-label="Route visual view">
+                                                <MediaToggleButton
+                                                    type="button"
+                                                    aria-pressed={resolvedMedia === 'video'}
+                                                    $active={resolvedMedia === 'video'}
+                                                    onClick={() => setActiveMedia('video')}
+                                                >
+                                                    Video
+                                                </MediaToggleButton>
+                                                <MediaToggleButton
+                                                    type="button"
+                                                    aria-pressed={resolvedMedia === 'map'}
+                                                    $active={resolvedMedia === 'map'}
+                                                    onClick={() => setActiveMedia('map')}
+                                                >
+                                                    Map
+                                                </MediaToggleButton>
+                                            </MediaToggleBar>
                                         ) : null}
 
-                                        {hasVideoPanel ? (
-                                            <MediaCard $hideOnMobile={dualMedia && mobileMediaTab !== 'video'}>
-                                                {previewUrl && !videoMissing && hasVideo ? (
-                                                    <Image width="100%" height="100%" src={previewUrl} />
-                                                ) : null}
+                                        {resolvedMedia === 'video' ? renderVideoContent() : renderMapContent(true)}
 
-                                                {!previewUrl && videoUrl && !videoChecking && !videoMissing ? (
-                                                    <VideoPreview url={videoUrl} background="none" autoPlay={false} />
-                                                ) : null}
-
-                                                {videoChecking ? <Center><Loader /></Center> : null}
-
-                                                {videoMissing ? (
-                                                    <MissingVideoCard>
-                                                        <div>
-                                                            <ErrorText size="14px">
-                                                                <b>Video file could not be opened:</b>
-                                                                <ErrorPath title={videoPath}>{videoPath}</ErrorPath>
-                                                            </ErrorText>
-                                                            <Text size="13px">Please select the correct video file</Text>
-                                                        </div>
-                                                        <DropSlot>
-                                                            <Dropzone label="Upload Video" onDrop={onDrop} multiple={false} filters={filters} />
-                                                        </DropSlot>
-                                                    </MissingVideoCard>
-                                                ) : null}
-                                            </MediaCard>
+                                        {dualMedia ? (
+                                            <MediaInsetButton
+                                                type="button"
+                                                aria-label={resolvedMedia === 'video' ? 'Switch to map view' : 'Switch to video view'}
+                                                title={resolvedMedia === 'video' ? 'Switch to map view' : 'Switch to video view'}
+                                                onClick={() => setActiveMedia(resolvedMedia === 'video' ? 'map' : 'video')}
+                                            >
+                                                <InsetInner>
+                                                    {resolvedMedia === 'video' ? renderMapContent(false) : renderVideoContent()}
+                                                </InsetInner>
+                                            </MediaInsetButton>
                                         ) : null}
-                                    </MediaGrid>
+                                    </MainVisualStage>
                                 ) : null}
 
                                 {points ? (
@@ -737,30 +854,7 @@ export const RouteDetails = ({
                             </DetailStageColumn>
 
                             <ConfigPanel>
-                                <MetricStrip $cols={2}>
-                                    <MetricItem>
-                                        <strong id="Distance">{distanceVal !== undefined ? `${distanceVal} ${distanceUnit}` : '—'}</strong>
-                                        <small>Distance</small>
-                                    </MetricItem>
-                                    <MetricItem>
-                                        <strong id="Elevation">{elevationVal !== undefined ? `${elevationVal} ${elevationUnit}` : '—'}</strong>
-                                        <small>Elevation</small>
-                                        {showSmoothedElevation ? (
-                                            <span id="Smoothed" className="delta" style={{ opacity: smoothingComputing ? 0.6 : 1 }}>
-                                                {`${smoothedElevationValue} ${elevationUnit} (${formatDelta(smoothedElevationValue, routeElevation)} ${elevationUnit})`}
-                                            </span>
-                                        ) : (
-                                            <span className="delta">&nbsp;</span>
-                                        )}
-                                    </MetricItem>
-                                </MetricStrip>
-
-                                <RouteMetaLine>
-                                    <span>{getRouteType()}</span>
-                                    {videoFormat ? <span>Format: {videoFormat.toUpperCase()}</span> : null}
-                                </RouteMetaLine>
-
-                                <SectionDivider />
+                                <PanelHeading>Ride settings</PanelHeading>
 
                                 {showSettings ? (
                                     <ControlGroup>
@@ -848,6 +942,13 @@ export const RouteDetails = ({
                                                 onValueChange={onCompareRidesChanged}
                                             />
                                         ) : null}
+
+                                        {hasVideo && (isDownloaded || localVideoFile) && !videoMissing ? (
+                                            <>
+                                                <SectionDivider />
+                                                <StatusNote>Video: downloaded, ready offline</StatusNote>
+                                            </>
+                                        ) : null}
                                     </ControlGroup>
                                 ) : null}
 
@@ -863,11 +964,11 @@ export const RouteDetails = ({
                                                 value={videoDir || 'click button to select ...'}
                                             />
                                             {!videoDir ? (
-                                                <Button responsive shape="rounded" size="small" outline no3D onClick={onSelectVideoDir} id="select video dir">
+                                                <Button responsive shape="rounded" size="small" ghost no3D onClick={onSelectVideoDir} id="select video dir">
                                                     <FileDirectoryIcon />
                                                 </Button>
                                             ) : (
-                                                <Button responsive shape="rounded" size="small" outline no3D text="Change" onClick={onChangeVideoDir} />
+                                                <Button responsive shape="rounded" size="small" ghost no3D text="Change" onClick={onChangeVideoDir} />
                                             )}
                                         </StatusRow>
                                     </StatusBanner>
@@ -887,7 +988,7 @@ export const RouteDetails = ({
                                     <StatusBanner $error>
                                         <StatusRow>
                                             <ErrorText size="13px">{downloadError}</ErrorText>
-                                            <Button responsive shape="rounded" size="small" outline no3D text="Retry" onClick={onDownloadClicked} />
+                                            <Button responsive shape="rounded" size="small" ghost no3D text="Retry" onClick={onDownloadClicked} />
                                         </StatusRow>
                                     </StatusBanner>
                                 ) : null}
@@ -906,7 +1007,7 @@ export const RouteDetails = ({
                                     <StatusBanner $error>
                                         <StatusRow>
                                             <ErrorText size="13px">{parseConvertError(convertError)}</ErrorText>
-                                            <Button responsive shape="rounded" size="small" outline no3D text="Retry" onClick={onConvertClicked} />
+                                            <Button responsive shape="rounded" size="small" ghost no3D text="Retry" onClick={onConvertClicked} />
                                         </StatusRow>
                                     </StatusBanner>
                                 ) : null}
