@@ -81,16 +81,13 @@ export const GoogleStreetView =  (props) => {
             return;
 
         logger.logEvent( {message:'init streetview',hasMaps})
-        console.log('# init effect')
 
         if (!mapsApi) {
             logger.logEvent( {message:'reload maps api'})
 
 
             let to = setTimeout( ()=> {
-                console.log('# timeout')
                 if (!initialized) {
-                    console.log('# emit error')
                     emit('Error','Maps API not loaded')
                 }
                     
@@ -135,19 +132,8 @@ export const GoogleStreetView =  (props) => {
         const elapsed = refTsCreated.current ? Date.now()-refTsCreated.current : undefined
         const svRole = props.id==='ride' ? 'main' : (props.id?.includes('left') ? 'side-left' : props.id?.includes('right') ? 'side-right' : props.id)
 
-        mapsService.getApiKey().then(()=> {
-                if (  !mapsService.hasDevelopmentApiKey() && !mapsService.hasPersonalApiKey()) {
-                    logger.logEvent( {message:'streetview license consumed', cnt:1, confirmed, panoStatus:panoStatus??'none', elapsed, svRole})
-                }
-                else {
-                    const keyType = mapsService.hasPersonalApiKey() ?  'personal' :'development'
-                    logger.logEvent( {message:'local API key used', cnt:1, keyType, confirmed, panoStatus:panoStatus??'none', elapsed, svRole})
-                }
-        })
-        .catch(err => {
-            logger.logEvent({message:'error', fn:'maps init effect', error:err.message})
-        })
-    },[logger, mapsService, props.id])
+        mapsService.logLicenseUsage('sv', {confirmed, panoStatus:panoStatus??'none', elapsed, svRole})
+    },[mapsService, props.id])
 
     // Panorama Init effect - triggered once the map is initialized, allowInit is true, and a
     // real (non-(0,0)) position is known. `allowInit` gates the actual billable step -

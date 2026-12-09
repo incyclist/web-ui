@@ -57,7 +57,6 @@ export const GoogleSatelliteView = (props)  =>{
 
             let to = setTimeout( ()=> {
                 if (!initialized) {
-                    console.log('# emit error')
                     emit('Error','Maps API not loaded')
                 }
                     
@@ -125,20 +124,8 @@ export const GoogleSatelliteView = (props)  =>{
 
             });    
 
-            mapsService.getApiKey().then( ()=> {
-                    if (  !mapsService.hasDevelopmentApiKey() && !mapsService.hasPersonalApiKey()) {
-                        logger.logEvent( {message:'map license consumed', cnt:1})
-                    }
-                    else {
-                        const keyType = mapsService.hasPersonalApiKey() ?  'personal' :'development' 
-                        logger.logEvent( {message:'local API key used', cnt:1, keyType})
-                    }
-            })
-            .catch(err => {
-                logger.logEvent({message:'error', fn:'maps init effect', error:err.message})
-            })
+            mapsService.logLicenseUsage('sat')
 
-            console.log('# emit loaded')
             emit('Loaded')      
 
         }
