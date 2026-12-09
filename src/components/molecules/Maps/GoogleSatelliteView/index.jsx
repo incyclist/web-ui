@@ -124,7 +124,7 @@ export const GoogleSatelliteView = (props)  =>{
 
             });    
 
-            mapsService.logLicenseUsage('sat')
+            mapsService.logLicenseUsage('sat', {provider:'google', licenseType:'js'})
 
             emit('Loaded')      
 
