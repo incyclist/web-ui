@@ -300,6 +300,39 @@ from the barrel of the layer above, not by reaching into a sibling's internal fi
 There's no ESLint or Prettier config in this repo, and no TypeScript — this is plain
 JS/JSX. Match the style of the surrounding file.
 
+## Redesign (`NEW_UI`)
+
+The UI outside a ride is being redesigned behind the `NEW_UI` feature toggle. The rules are
+in [design/design-language.md](design/design-language.md). With the toggle off, nothing may
+look or behave differently.
+
+**Reading the toggle:** `useNewUI()` (`src/hooks/theme`). It also selects the matching theme.
+This is not `hasFeature()` from `src/utils`, which asks what the desktop app can do.
+
+**Pages and modules:** the new view lives in a `redesign/` folder next to the old one and
+takes the same props. The smart component picks one; views stay pure.
+
+```js
+// src/pages/routeList/page.jsx
+import { RouteListScreen } from './screen'
+import { RouteListScreen as RedesignScreen } from './redesign/screen'
+
+const Screen = useNewUI() ? RedesignScreen : RouteListScreen
+```
+
+**Shared components:** keep the name and the props. If only theme values differ, don't make a
+second version. If the markup differs, the component picks one itself with `useNewUI()`.
+
+**Theme values:** `props.theme.palette`, `surface`, `fontSize` and `radius`
+(`src/themes/redesign.js`). Read them when rendering: a constant such as
+`const style = AppTheme.get().button` at the top of a file is evaluated before the toggle is
+known and never changes. New views use these `clamp()` text sizes instead of plain `vw`/`vh`.
+
+**Tests:** test that the old view is shown with the toggle off. A test that mocks
+`incyclist-services` needs `useAppState` in the mock once the component calls `useNewUI()`.
+
+**Afterwards:** when the old UI is removed, the files in `redesign/` move up one level.
+
 ## Testing
 
 **Vitest** + `@testing-library/react`. Tests are colocated with the source file they
