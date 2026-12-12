@@ -33,9 +33,11 @@ export const PairingPage =  ({mode}) =>{
     if (!props)
         return null
 
+    const inShell = location?.pathname === '/devices'
+
     return (
-        <div >
-            <PairingScreen  {...props} />
+        <div style={{ width: '100%', height: '100%' }}>
+            <PairingScreen {...props} inShell={inShell} />
 
             {props.deviceSelection ? <DeviceSelector {...props.deviceSelection} /> : null}
             {props.showInterfaceSettings ? <InterfaceSettings {...props.showInterfaceSettings} /> : null}

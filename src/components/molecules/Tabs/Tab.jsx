@@ -1,35 +1,58 @@
 import React, { Component } from 'react';
 import styled from 'styled-components';
-import { AppThemeProvider } from '../../../theme';
+import { AppThemeProvider, getTheme } from '../../../theme';
 
 const Active = styled.li`
-    background: ${props => props.theme?.navbar?.selected?.background||props.theme?.list?.selected?.background};
-    color: ${props => props.theme?.navbar?.selected?.text||props.theme?.list?.selected.text};
-    display: inline-block;
+    background: ${props => getTheme(props).shell.activeBackground};
+    color: ${props => getTheme(props).detail.text};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     list-style: none;
-    margin-bottom: 0px;
-    padding: 0vh 1vw;
-    font-size: 2.2vh;
-    height: 6.66vh; // 11/12 of 80%
-    line-height: 6.66vh; // 11/12 of 80%
-    vertical-align:center;
+    margin-bottom: -1px;
+    padding: 0 18px;
+    font-size: ${props => getTheme(props).typography.body};
+    font-weight: 650;
+    min-height: 48px;
+    border-radius: ${props => `${getTheme(props).radius.control} ${getTheme(props).radius.control} 0 0`};
+    border-bottom: 2.5px solid ${props => getTheme(props).colors.primaryButton};
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    &:focus-visible {
+      outline: 2px solid ${props => getTheme(props).colors.focus};
+      outline-offset: -2px;
+    }
 `
 
 const Inactive = styled.li`
-    background: ${props => props.theme?.navbar?.normal?.background||props.theme?.list?.normal?.background};
-    color: ${props => props.theme?.navbar?.normal?.text||props.theme?.list?.normal?.text};
-    display: inline-block;
+    background: transparent;
+    color: ${props => getTheme(props).detail.subtleText};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     list-style: none;
-    margin-bottom: 0px;
-    padding: 0 1vw;
-    font-size: 2.2vh;
-    height: 6.66vh; // 11/12 of 80%
-    line-height: 6.66vh; // 11/12 of 80%
-    vertical-align:center;
+    margin-bottom: -1px;
+    padding: 0 18px;
+    font-size: ${props => getTheme(props).typography.body};
+    font-weight: 500;
+    min-height: 48px;
+    border-radius: ${props => `${getTheme(props).radius.control} ${getTheme(props).radius.control} 0 0`};
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    transition: background-color 150ms ease, color 150ms ease;
 
     &:hover {
-      background: ${props => props.theme?.navbar?.hover?.background||props.theme?.list?.hover?.background};
-      color: ${props => props.theme?.navbar?.hover?.text||props.theme?.list?.hover?.text};  
+      background: ${props => getTheme(props).shell.hoverBackground};
+      color: ${props => getTheme(props).shell.hoverText};
+    }
+    &:focus-visible {
+      outline: 2px solid ${props => getTheme(props).colors.focus};
+      outline-offset: -2px;
     }
 `
 

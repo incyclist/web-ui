@@ -3,7 +3,7 @@ import MainPage from "../../components/molecules/MainPage"
 import { Center, GroupTitle, Loader, PageTitle } from "../../components/atoms"
 import styled from "styled-components"
 import { Column, Row } from "../../components/atoms/layout/View"
-import { NavigationBar } from "../../components/molecules/NavigationBar"
+import { AppShell } from "../../components/molecules/AppShell"
 import { ActivitiesTable } from "../../components/modules/activities"
 import { getActivitiesPageService, useActivityList, useDevicePairing } from "incyclist-services"
 import { usePageLogger, useUnmountEffect } from "../../hooks"
@@ -32,15 +32,14 @@ const View = styled(Row)`
 `
 
 const ContentArea = styled(Column)`
-   
-    width: ${props => props.width ||'100%'};
+    width: ${props => props.width || '100%'};
     min-width: 0;
-    user-select:none;    
+    user-select: none;
     height: 100%;
-    padding: 0 20px;
+    padding: 12px 20px 0 20px;
     box-sizing: border-box;
     overflow: hidden;
-    @media (max-width: 650px) { padding: 0 8px; }
+    @media (max-width: 650px) { padding: 8px 12px 0 12px; }
 `
 
 const ListArea = styled.div`
@@ -85,20 +84,11 @@ export const ActivitiesScreen =
     }
 
     return (
-        
-        <MainPage >
-            <View >
-                <NavigationBar closePage={closePage} selected='activities' hotkeysDisabled={true}/>
-
-                <ContentArea width={'100%'} height='100%' >
-                    <PageTitle>Activities</PageTitle>   
-                    <ListArea>{renderList()}</ListArea>
-                    
-
-                </ContentArea>
-            </View>
-        </MainPage>
-        
+        <AppShell selected='activities' title='Activities' closePage={closePage} hotkeysDisabled={true}>
+            <ContentArea width={'100%'} height='100%'>
+                <ListArea>{renderList()}</ListArea>
+            </ContentArea>
+        </AppShell>
     )
 }
 
@@ -112,6 +102,7 @@ export const ActivitiesPage = () => {
     const [ activities, setActivities ] = useState({})
     // TODO Filtering:  const [ filter, setFilter ] = useState({})
     const [ loading, setLoading  ] = useState(true)
+    const [ detailView, setDetailView ] = useState(null)
     const service = useActivityList()
     const [logger,closePageLogger] = usePageLogger(PAGE_ID,pageState)
     const observerRef = useRef(null)
@@ -174,7 +165,7 @@ export const ActivitiesPage = () => {
 
 
         service.select(id)
-        openDialog(ActivityDetailsDialog, {onOpen:onOpenHandler,onStart,onAddWorkout})
+        setDetailView({ type: 'activity', id })
     }
 
 
@@ -199,7 +190,8 @@ export const ActivitiesPage = () => {
 
     const onOpenHandler =  ()=>{
         const card = service.openRoute()
-        openDialog(RouteDetailsDialog,{onStart,onAddWorkout,card})
+        if (card)
+            setDetailView(prev => ({ type: 'route', card, prevActivityId: prev?.id }))
     }
 
     useEffect( ()=> {
@@ -235,16 +227,45 @@ export const ActivitiesPage = () => {
     //const {activities} = state??{}
 
     return <>
-        <ActivitiesScreen
-            loading={loading}
-            activities={activities}
-            onSelect={onSelectHandler}
-            onDelete={onDeleteHandler}
-            onChangeFilter={service.onChangeFilter??nop('onChangeFilter')}
-            closePage={closePage}
-        />
+        {detailView?.type === 'route' ? (
+            <RouteDetailsDialog
+                inShell
+                shellSelected='activities'
+                backLabel='Activity'
+                closePage={closePage}
+                card={detailView.card}
+                onStart={onStart}
+                onAddWorkout={onAddWorkout}
+                onCancel={() => {
+                    if (detailView.prevActivityId) {
+                        service.select(detailView.prevActivityId)
+                        setDetailView({ type: 'activity', id: detailView.prevActivityId })
+                    } else {
+                        setDetailView(null)
+                    }
+                }}
+            />
+        ) : detailView?.type === 'activity' ? (
+            <ActivityDetailsDialog
+                inShell
+                closePage={closePage}
+                onOpen={onOpenHandler}
+                onStart={onStart}
+                onAddWorkout={onAddWorkout}
+                onCancel={() => setDetailView(null)}
+            />
+        ) : (
+            <ActivitiesScreen
+                loading={loading}
+                activities={activities}
+                onSelect={onSelectHandler}
+                onDelete={onDeleteHandler}
+                onChangeFilter={service.onChangeFilter??nop('onChangeFilter')}
+                closePage={closePage}
+            />
+        )}
         <DialogLauncher ref={dialogRef}/>
-        <ScheduledWorkoutPrompt />
+        {!detailView ? <ScheduledWorkoutPrompt /> : null}
     </>
 
 }

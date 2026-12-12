@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import styled from 'styled-components';
-import { AppThemeProvider } from '../../../theme';
+import styled, { css } from 'styled-components';
+import { AppThemeProvider, getTheme } from '../../../theme';
 import { scrollbarVars } from '../../../utils/scrollbar';
 import { useKey } from '../../../hooks';
 import { EventLogger } from 'gd-eventlog';
@@ -19,51 +19,73 @@ const Container = styled.div`
     justify-content: center;
     align-items: center;
     text-align: center;
-    background:none;
+    padding: 12px;
+    box-sizing: border-box;
+    ${props => props.$scrim && css`
+        background: ${getTheme(props).overlay.scrim};
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    `}
 `
 
 const ModalDialog = styled.div`
     text-align: left;
     padding: 0;
     margin: 0;
+    box-sizing: border-box;
     height: ${props=> props.height};
-    min-height:${props=> props.height};
-    max-height:${props=> props.height};
+    min-height: min(${props=> props.height}, calc(100dvh - 24px));
+    max-height: calc(100dvh - 24px);
 
     width: ${props=> props.width};
-    min-width: ${props=> props.width};
-    max-width: ${props=> props.width};
-    border: ${props => props.theme.dialog.border || 'rgb(0,0,0) 1px solid'};
-    border-radius: ${props => props.theme.dialog?.borderRadius} ;
+    min-width: min(${props=> props.width}, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    border: 1px solid ${props => getTheme(props).card.border};
+    border-radius: ${props => getTheme(props).radius.dialog};
+    overflow: hidden;
     
-    box-shadow: 5px 5px 15px 5px #000000;
-    background: ${props => props.theme.dialog.background};
+    box-shadow: ${props => getTheme(props).overlay.shadow};
+    background: ${props => getTheme(props).overlay.surface};
     color: ${props => props.theme.dialog.text};
     ${props => scrollbarVars(props.$scrollbar)}
+
+    @media (max-width: 650px) {
+        width: calc(100vw - 24px);
+        min-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+    }
 `;
 
 export const TitleBar = styled.div`
-    text-align: center ;
-    text-transform: uppercase;
-    font-family: "Roboto", "Arial", sans-serif, bold;
-    font-size:  3vh;
+    text-align: center;
+    font-family: inherit;
+    font-size: ${props => getTheme(props).typography.title};
+    font-weight: 650;
+    letter-spacing: -0.01em;
     width: 100%;
-    height: 6.66vh;     // 1/12 of 80%
+    height: 6.66vh;
+    min-height: 48px;
     background-color: ${props => props.theme.title.background};
     color: ${props=>props.theme.title.text};
-    display: inline-table;
+    border-bottom: 1px solid ${props => getTheme(props).detail.divider};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    box-sizing: border-box;
 `;
 
 const ContainerArea = styled.div`
     width: 100%;
-    height: ${props => props.$fullsize ? '100%' : 'calc(100% - 6.66vh);'};
-    padding:0;
+    height: ${props => props.$fullsize ? '100%' : 'calc(100% - max(48px, 6.66vh))'};
+    padding: 0;
 `;
 
 const Text = styled.span`
     margin: 0;
-    position: relative;
-    top: 1.83vh;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 `;
 
 export function Title(props) {
@@ -164,10 +186,14 @@ export const Dialog = (props) => {
     // the user is on the bike
     const scrollbarVariant = props.scrollbar ?? 'compact'
 
+    // Scrim and blur are opt-in so in-ride dialogs (ride settings, messages, prompts) keep the road visible
+    // and avoid blurring a playing video on older hardware.
+    const scrim = Boolean(props.scrim)
+
     if ( !props.flex) {
         return (
             <AppThemeProvider>
-                <Container $zIndex={zIndex} onClick={onOutsideClicked}>
+                <Container $zIndex={zIndex} $scrim={scrim} onClick={onOutsideClicked}>
                 <ModalDialog className='dialog'  onClick={(e)=>e.stopPropagation()}
                     width={width} height={height} $scrollbar={scrollbarVariant}>
     
@@ -184,7 +210,7 @@ export const Dialog = (props) => {
     else {
         return ( 
             <AppThemeProvider>
-                <Container $zIndex={zIndex} onClick={onOutsideClicked}>
+                <Container $zIndex={zIndex} $scrim={scrim} onClick={onOutsideClicked}>
                 <ModalDialog  className='dialog flex' onClick={(e)=>e.stopPropagation()}
                     width={width} height={height} $scrollbar={scrollbarVariant}>
                 

@@ -6,8 +6,17 @@ vi.mock('../../components/molecules/MainPage', () => ({
     default: ({children}) => <div data-testid='main-page'>{children}</div>
 }))
 
-vi.mock('../../components/molecules/NavigationBar', () => ({
-    NavigationBar: ({selected, hotkeysDisabled}) => <div data-testid='nav' data-selected={selected} data-hotkeys-disabled={String(!!hotkeysDisabled)} />
+vi.mock('../../components/molecules/AppShell', () => ({
+    AppShell: ({selected, title, actions, hotkeysDisabled, children}) => (
+        <div data-testid='main-page'>
+            <div data-testid='nav' data-selected={selected} data-hotkeys-disabled={String(!!hotkeysDisabled)} />
+            <div className='route-list-header'>
+                <span className='route-list-title'>{title}</span>
+                <div className='route-list-actions'>{actions}</div>
+            </div>
+            {children}
+        </div>
+    )
 }))
 
 vi.mock('../../components/modules/Search/RoutesTable', () => ({
@@ -118,15 +127,13 @@ describe('RouteListScreen', () => {
             expect(onImportRoutes).toHaveBeenCalledTimes(1)
         })
 
-        test('renders as a single-row, three-slot header by default (actions/title both fit)', () => {
+        test('renders title and actions inside the shell menu bar', () => {
             const { container } = render(<RouteListScreen {...baseProps} />)
 
             const header = container.querySelector('.route-list-header')
-            expect(header.dataset.headerLayout).toBe('grid')
-            // Free Ride (left), title (center) and Import Routes (right) are all part of the one row
-            expect(header.querySelector('.route-list-free-ride #freeRide')).not.toBeNull()
+            expect(header.querySelector('#freeRide')).not.toBeNull()
             expect(header.querySelector('.route-list-title')).not.toBeNull()
-            expect(header.querySelector('.route-list-import #importRoutes')).not.toBeNull()
+            expect(header.querySelector('#importRoutes')).not.toBeNull()
         })
 
         test('the List/Tile toggle lives in the toolbar, not in the header actions', () => {
@@ -154,13 +161,10 @@ describe('RouteListScreen', () => {
             [999+80,  '3'],
             [700+80,  '3'],
             [699+80,  '1'],
-        ])('content area %ipx wide, actions/title unmeasured: filter columns %s, header stays single-row', (width, columns) => {
+        ])('content area %ipx wide: filter columns %s', (width, columns) => {
             setContentWidth(width)
             const { container } = render(<RouteListScreen {...baseProps} filtersExpanded />)
 
-            // stackHeader is driven by the actions/title's own measured widths, not content width
-            // on its own - with both unmeasured (0) here, the header never stacks
-            expect(container.querySelector('.route-list-header').dataset.headerLayout).toBe('grid')
             expect(screen.getByText('Routes')).toBeInTheDocument()
             expect(screen.getByText('Free Ride')).toBeInTheDocument()
             expect(screen.getByText('Import Routes')).toBeInTheDocument()
@@ -176,41 +180,6 @@ describe('RouteListScreen', () => {
             setContentWidth(620)
             act(() => { window.dispatchEvent(new Event('resize')) })
             expect(container.querySelector('.route-filter-panel').dataset.columns).toBe('1')
-        })
-
-        test('actions and title fitting next to each other renders the single-row grid header', () => {
-            setContentWidth(1000)
-            setActionsWidth(300)
-            setTitleWidth(200)
-            const { container } = render(<RouteListScreen {...baseProps} />)
-
-            expect(container.querySelector('.route-list-header').dataset.headerLayout).toBe('grid')
-        })
-
-        test('actions and title overflowing the content width falls back to the stacked header', () => {
-            setContentWidth(800)
-            setActionsWidth(500)
-            setTitleWidth(400)
-            const { container } = render(<RouteListScreen {...baseProps} />)
-
-            const header = container.querySelector('.route-list-header')
-            expect(header.dataset.headerLayout).toBe('stacked')
-            // still the exact same title/actions, just stacked - nothing is dropped
-            expect(screen.getByText('Routes')).toBeInTheDocument()
-            expect(screen.getByText('Free Ride')).toBeInTheDocument()
-            expect(screen.getByText('Import Routes')).toBeInTheDocument()
-        })
-
-        test('the header re-measures and can flip to stacked after a resize', () => {
-            setContentWidth(1200)
-            setActionsWidth(300)
-            setTitleWidth(200)
-            const { container } = render(<RouteListScreen {...baseProps} />)
-            expect(container.querySelector('.route-list-header').dataset.headerLayout).toBe('grid')
-
-            setContentWidth(400)
-            act(() => { window.dispatchEvent(new Event('resize')) })
-            expect(container.querySelector('.route-list-header').dataset.headerLayout).toBe('stacked')
         })
     })
 

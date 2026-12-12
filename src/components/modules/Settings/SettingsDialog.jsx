@@ -44,7 +44,7 @@ export const SettingsDialogView = ({onOK, onCoachesChanged, onSettingsChanged, n
 
     return (
         <AppThemeProvider>
-        <Dialog id='Settings' className='dialog settings' level={1}  onESC={onOK}>
+        <Dialog id='Settings' className='dialog settings' level={1} scrim onESC={onOK}>
             
             <Tabs zIndex={10} activeTab={active} onChangeTab={onAreaChanged} buttonBar={true}>
                 {showGear ?  <GearSettings label='Gear' />:null}                
@@ -54,8 +54,8 @@ export const SettingsDialogView = ({onOK, onCoachesChanged, onSettingsChanged, n
                 <SupportArea label='Support' />                 
             </Tabs>
 
-            <ButtonBar justify='center'>
-                <Button height={'5vh'} primary={false} text='OK' onClick={onOK} />
+            <ButtonBar justify='flex-end' height='64px' padding='0 20px'>
+                <Button responsive shape='rounded' size='large' primary no3D text='OK' onClick={onOK} />
             </ButtonBar> 
         </Dialog>
         </AppThemeProvider>

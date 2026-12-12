@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
-const { FakeObserver, mockService, mockOpenDialog, screenProps, importRoutesDialogProps } = vi.hoisted(() => {
+const { FakeObserver, mockService, mockOpenDialog, screenProps, importRoutesDialogProps, routeDetailsProps, freeRideProps } = vi.hoisted(() => {
     class FakeObserver {
         constructor() { this.listeners = {} }
         on(event, cb) { (this.listeners[event] ??= []).push(cb); return this }
@@ -11,7 +11,7 @@ const { FakeObserver, mockService, mockOpenDialog, screenProps, importRoutesDial
         emit(event, ...args) { (this.listeners[event] ?? []).slice().forEach(cb => cb(...args)) }
         count(event) { return (this.listeners[event] ?? []).length }
     }
-    return { FakeObserver, mockService: {}, mockOpenDialog: vi.fn(), screenProps: [], importRoutesDialogProps: [] }
+    return { FakeObserver, mockService: {}, mockOpenDialog: vi.fn(), screenProps: [], importRoutesDialogProps: [], routeDetailsProps: [], freeRideProps: [] }
 })
 
 vi.mock('incyclist-services', async (importOriginal) => {
@@ -39,8 +39,12 @@ vi.mock('../../components/molecules', async () => {
     }
 })
 
-vi.mock('../../components/modules/routeSelection/RouteDetails', () => ({ RouteDetailsDialog: () => null }))
-vi.mock('../../components/modules/routeSelection/FreeRideSettings', () => ({ FreeRideSettingsDialog: () => null }))
+vi.mock('../../components/modules/routeSelection/RouteDetails', () => ({
+    RouteDetailsDialog: (props) => { routeDetailsProps.push(props); return <div data-testid='route-details-page' /> }
+}))
+vi.mock('../../components/modules/routeSelection/FreeRideSettings', () => ({
+    FreeRideSettingsDialog: (props) => { freeRideProps.push(props); return <div data-testid='free-ride-page' /> }
+}))
 
 // ImportRoutesDialog is not opened through DialogLauncher (its own props/tests cover its
 // content) - here only whether it is mounted, and with what onClose, is this page's concern
@@ -76,6 +80,8 @@ describe('RouteListPage', () => {
     beforeEach(() => {
         screenProps.length = 0
         importRoutesDialogProps.length = 0
+        routeDetailsProps.length = 0
+        freeRideProps.length = 0
         observer = new FakeObserver()
         allRoutes = makeRoutes(5)
         routes = allRoutes
@@ -270,13 +276,13 @@ describe('RouteListPage', () => {
 
     describe('actions', () => {
 
-        test('Free Ride opens the free ride settings for the free ride card', () => {
+        test('Free Ride opens the free ride dialog for the free ride card', () => {
             renderPage()
             act(() => { last().onFreeRide() })
 
             expect(mockOpenDialog).toHaveBeenCalledTimes(1)
             const [Dialog, props] = mockOpenDialog.mock.calls[0]
-            expect(Dialog).toBe(FreeRideSettingsDialog)
+            expect(Dialog.displayName || Dialog.name).toContain('FreeRideSettingsDialog')
             expect(props.card).toBe(freeRideCard)
             expect(typeof props.onStart).toBe('function')
         })
@@ -335,13 +341,14 @@ describe('RouteListPage', () => {
             expect(importRoutesDialogProps.length).toBeGreaterThan(propsAtFirstOpen)
         })
 
-        test('selecting a route opens its details', () => {
-            renderPage()
+        test('selecting a route opens its details in-shell', () => {
+            const { container } = renderPage()
             act(() => { last().onSelect('r1') })
 
-            const [Dialog, props] = mockOpenDialog.mock.calls[0]
-            expect(Dialog).toBe(RouteDetailsDialog)
-            expect(props.card).toBe(routeCard)
+            expect(container.querySelector('[data-testid="route-details-page"]')).not.toBeNull()
+            expect(routeDetailsProps).toHaveLength(1)
+            expect(routeDetailsProps[0].card).toBe(routeCard)
+            expect(routeDetailsProps[0].inShell).toBe(true)
         })
 
         test('deleting a route deletes its card', () => {

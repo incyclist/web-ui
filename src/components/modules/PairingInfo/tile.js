@@ -1,8 +1,9 @@
 // Shared sizing and outline of the Pairing page's capability tiles.
 
 import styled from 'styled-components'
+import AppTheme, { getTheme } from '../../../theme'
 
-export const AWAITED_COLOR = '#f5a623'
+export const AWAITED_COLOR = AppTheme.get().status.searching
 
 /**
  * A tile's size. Tiles have a fixed width; while the helper panel takes part of the page (`compact`),
@@ -28,10 +29,9 @@ export const tileSize = (compact) => compact
     `
 
 /**
- * The white frame of a hovered tile. It is drawn on an overlay rather than as the tile's border, so
- * the tile's content box - and the footer strip positioned in it - keeps its size on hover. An
- * overlay (not an inset shadow) stays visible above the footer strip, and (unlike an outline) does
- * not clash with the awaited outline.
+ * The subtle lighter frame of a hovered tile. Drawn on an overlay rather than as the tile's border
+ * so the tile's content box and footer strip keep their exact size on hover, without borrowing
+ * another state colour (amber or green).
  */
 export const hoverFrame = `
     &:hover::after {
@@ -42,23 +42,21 @@ export const hoverFrame = `
         right: 0;
         bottom: 0;
         box-sizing: border-box;
-        border: 5px solid white;
+        border: 2px solid ${AppTheme.get().colors.controlBorderHover};
+        border-radius: ${AppTheme.get().radius.panel};
         pointer-events: none;
     }
 `
 
 /**
  * The amber frame of a tile the page is waiting for. Rendered as the tile's last child (after the
- * footer strip), not as the container's own `outline` - the footer strip has its own opaque
- * background and is itself an absolutely positioned child, so an outline on the container paints
- * underneath it and is covered along the bottom (and, while the footer wraps, the side) edges. The
- * same reasoning as `hoverFrame`, but as a real element (not `::after`) so the two can combine: the
- * hover frame still wins while both are shown, since it is injected after this one in paint order.
+ * footer strip), following the tile's 12px radius so it paints cleanly above the footer strip.
  */
 export const AwaitedFrame = styled.div`
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: 4px solid ${AWAITED_COLOR};
+    border: 3px solid ${p => getTheme(p).status.searching};
+    border-radius: ${p => getTheme(p).radius.panel};
     pointer-events: none;
 `

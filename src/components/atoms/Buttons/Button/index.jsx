@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react"
 
 import styled, { css } from 'styled-components';
 import { EventLogger } from 'gd-eventlog';
-import AppTheme from "../../../../theme";
+import AppTheme, { getTheme } from "../../../../theme";
 import {copyPropsExcluding} from "../../../../utils/props"
 const buttonTheme  = AppTheme.get().button;
 
@@ -26,7 +26,7 @@ const getTextColor = ( props) => {
         return props.textColor
 
     if (props.$responsive && props.primary==='true')
-        return props.theme?.colors?.text ?? AppTheme.get().colors?.text ?? theme.primary.text
+        return getTheme(props).colors.primaryButtonInk
 
     if (props.primary==='true') return theme.primary.text
     if (props.secondary==='true') return theme.secondary.text
@@ -54,25 +54,24 @@ const getFontSize = (props) => {
     return props.fontSize!==undefined ? props.fontSize : fontSize
 }
 
-// Outline variant (same look as the mobile header actions): orange border and text on a light dark
-// tint (the tint keeps it legible on the blurred photo backgrounds). Hover turns green with white
-// text and, deliberately, never grows the border, so the button's size stays stable.
+// Outline variant: amber border and soft amber text on a light dark tint.
+// Hover lightens its own tint (never borrows another state colour).
 const outlineStyle = css`
-    background: rgba(0,0,0,0.25);
-    color: #dd9933;
-    border: 1px solid #dd9933;
+    background: ${props => getTheme(props).colors.surfaceTint};
+    color: ${props => getTheme(props).colors.amberSoftText};
+    border: 1px solid ${props => getTheme(props).colors.primaryButton};
     font-weight: 500;
     padding: ${props => props.padding!==undefined ? props.padding : '0 0.75em'};
 
     &:hover {
-        background: ${props => props.disabled ? 'rgba(0,0,0,0.25)' : '#8dc100'};
-        border: 1px solid ${props => props.disabled ? '#dd9933' : '#8dc100'};
-        color: ${props => props.disabled ? '#dd9933' : 'white'};
+        background: ${props => props.disabled ? getTheme(props).colors.surfaceTint : getTheme(props).colors.amberHoverTint};
+        border: 1px solid ${props => props.disabled ? getTheme(props).colors.primaryButton : getTheme(props).colors.primaryButtonHover};
+        color: ${props => props.disabled ? getTheme(props).colors.amberSoftText : getTheme(props).shell.hoverText};
         box-shadow: none;
     }
 
     &:focus-visible {
-        outline: 2px solid white;
+        outline: 2px solid ${props => getTheme(props).colors.focus};
         outline-offset: 2px;
     }
 `
@@ -108,7 +107,8 @@ const Btn = styled.button`
     color: ${props => getTextColor(props)};
     height: ${props => getHeight(props)};
     opacity: ${props => props.disabled ? '0.5' : '1'};
-    transition: all 0.2s;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+    @media (prefers-reduced-motion: reduce) { transition: none; }
 
     &:hover {
         background: ${props => (props.disabled ? getButtonColor(props) : props.theme?.button?.hover?.background ?? buttonTheme.hover.background)};
@@ -121,23 +121,53 @@ const Btn = styled.button`
     }
 
     ${props => props.outline ? outlineStyle : ''}
+    ${props => props.$danger && css`
+        background: transparent;
+        color: ${getTheme(props).status.dangerText};
+        border: 1px solid ${getTheme(props).status.danger};
+        &:hover {
+            background: ${props.disabled ? 'transparent' : getTheme(props).status.dangerHoverBackground};
+            border: 1px solid ${getTheme(props).status.danger};
+            color: ${getTheme(props).shell.hoverText};
+            box-shadow: none;
+        }
+    `}
+    ${props => props.$ghost && css`
+        background: ${getTheme(props).colors.surfaceTint};
+        color: ${getTheme(props).detail.text};
+        border: 1px solid ${getTheme(props).colors.controlBorder};
+        &:hover {
+            background: ${props.disabled ? getTheme(props).colors.surfaceTint : getTheme(props).colors.surfaceHover};
+            border: 1px solid ${props.disabled ? getTheme(props).colors.controlBorder : getTheme(props).colors.controlBorderHover};
+            color: ${getTheme(props).shell.hoverText};
+            box-shadow: none;
+        }
+    `}
     ${props => props.$responsive && css`
         display: inline-flex;
         float: none;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: ${props.size === 'small' ? '6px' : '8px'};
         box-sizing: border-box;
-        height: ${props.size === 'small' ? '32px' : '38px'};
-        min-height: ${props.size === 'small' ? '32px' : '38px'};
+        height: ${props.size === 'small' ? '34px' : props.size === 'large' ? '44px' : '38px'};
+        min-height: ${props.size === 'small' ? '34px' : props.size === 'large' ? '44px' : '38px'};
         margin: 0;
-        padding: 0 12px;
-        border-radius: ${props.$shape === 'pill' ? '999px' : props.$shape === 'rounded' ? '8px' : '4px'};
-        font-size: ${props.size === 'small' ? '12px' : '13px'};
-        font-weight: 650;
+        padding: ${props.size === 'small' ? '0 12px' : props.size === 'large' ? '0 18px' : '0 14px'};
+        border-radius: ${props.$shape === 'pill' ? getTheme(props).radius.pill : props.$shape === 'rounded' ? getTheme(props).radius.control : '4px'};
+        font-size: ${props.size === 'small' ? 'clamp(13px, 1.25vh, 15px)' : getTheme(props).typography.body};
+        font-weight: 600;
         line-height: 1;
-        &:hover { border-width: 1px; border-color: transparent; box-shadow: none; }
-        &:focus-visible { outline: 3px solid ${props.theme?.button?.hover?.background ?? buttonTheme.hover.background}; outline-offset: 2px; }
+        &:hover {
+            border-width: 1px;
+            box-shadow: none;
+            ${props.primary === 'true' && !props.disabled ? `
+                background: ${getTheme(props).colors.primaryButtonHover};
+                border-color: ${getTheme(props).colors.primaryButtonHover};
+                color: ${getTheme(props).colors.primaryButtonInk};
+            ` : ''}
+        }
+        &:focus-visible { outline: 3px solid ${getTheme(props).colors.focus}; outline-offset: 2px; }
     `}
 `
 
@@ -222,7 +252,7 @@ export const Button = ( props )=>{
     },[])
     
     
-    const reserved = ['type','className','style','onClick','text','children','longPressDelay','primary','secondary','responsive','shape'];
+    const reserved = ['type','className','style','onClick','text','children','longPressDelay','primary','secondary','responsive','shape','danger','ghost'];
     const filtered = copyPropsExcluding( props, reserved)
 
     const primary = (props.primary??false).toString()
@@ -240,6 +270,8 @@ export const Button = ( props )=>{
             no3D={no3D}
             $responsive={props.responsive}
             $shape={props.shape}
+            $danger={props.danger}
+            $ghost={props.ghost}
             {...elementProps}
             >
             {text}
