@@ -19,21 +19,10 @@ export const MapsApiLoader = ()=> {
 
     const mapScriptsToProps = () => {
 
+        // a personal key is loaded straight from Google, so it never reaches the Incyclist backend
         const uuid = settings.getValue('uuid',undefined)
-        let googleUrl = service.getMapsDownloadUrl()
-        if ( state.googleMapsApiKey!==undefined) {
-            googleUrl = googleUrl + '?key=' + state.googleMapsApiKey;
-            if (uuid) {
-                googleUrl = googleUrl+`&uuid=${uuid}`
-            }
-        }
-        else {
-            if (uuid) {
-                googleUrl = googleUrl+`?uuid=${uuid}`
-            }
+        const googleUrl = service.getMapsScriptUrl(state.googleMapsApiKey, uuid)
 
-        }
-        
           let googleMaps = {
                 globalPath: 'google.maps',
                 jsonp: false,
@@ -134,7 +123,9 @@ export const MapsApiLoader = ()=> {
         return false
 
     if (!refStart.current) {
-        const url = service.getMapsDownloadUrl()
+        // address only: neither the query (it holds a personal key) nor the uuid is logged
+        const target = new URL(service.getMapsScriptUrl(state.googleMapsApiKey))
+        const url = target.origin + target.pathname
 
         logger.logEvent({message:'Loading Google Maps API',url})
         refStart.current = Date.now()
