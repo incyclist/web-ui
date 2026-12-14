@@ -363,7 +363,7 @@ export const RidePage = ({simulate}) => {
     }
     const onToggleRightSideView = ()=> {
         try {
-            ride.toggleRideSideView()
+            ride.toggleRightSideView()
         }
         catch {}
     }
