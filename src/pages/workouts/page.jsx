@@ -112,22 +112,24 @@ export const WorkoutsPage = () => {
     const { loading = true, lists = [], upcoming = null, displayType = 'tiles', detailWorkoutId, createInfo } = props ?? {}
 
     return <>
-        <WorkoutsScreen
-            lists={lists}
-            upcoming={upcoming}
-            displayType={displayType}
-            loading={loading}
-            closePage={closePage}
-            onOK={onOK}
-            onCreateWorkout={onCreateWorkout}
-            onDelete={onDelete}
-            onDisplayTypeSelected={onDisplayTypeSelected}
-            onImportWorkout={onImportWorkout}
-            onDropFiles={onDropFiles}
-            dropEnabled={!importOpen && !confirmDeleteId}
-        />
-
-        {detailWorkoutId ? <WorkoutDetailsDialog id={detailWorkoutId} /> : null}
+        {detailWorkoutId ? (
+            <WorkoutDetailsDialog id={detailWorkoutId} inShell closePage={closePage} />
+        ) : (
+            <WorkoutsScreen
+                lists={lists}
+                upcoming={upcoming}
+                displayType={displayType}
+                loading={loading}
+                closePage={closePage}
+                onOK={onOK}
+                onCreateWorkout={onCreateWorkout}
+                onDelete={onDelete}
+                onDisplayTypeSelected={onDisplayTypeSelected}
+                onImportWorkout={onImportWorkout}
+                onDropFiles={onDropFiles}
+                dropEnabled={!importOpen && !confirmDeleteId}
+            />
+        )}
 
         {importOpen ? <WorkoutImportDialog source={importSource} onClose={onImportClose} /> : null}
 
@@ -143,7 +145,7 @@ export const WorkoutsPage = () => {
             />
         ) : null}
 
-        <ScheduledWorkoutPrompt />
+        {!detailWorkoutId ? <ScheduledWorkoutPrompt /> : null}
 
         {createInfo ? <CreateInfoOverlay markAsSeenDefault={createInfo.markAsSeenDefault}
             onClose={(markAsSeen) => service.onCreateInfoClosed(markAsSeen)} /> : null}

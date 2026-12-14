@@ -32,10 +32,11 @@ const Surface = styled.article`
     button:disabled { cursor: default; opacity: .5; }
     ${p => p.$list && css`
         flex-direction: row;
+        flex: 0 0 auto;
         height: 84px;
         min-height: 84px;
         @media (max-width: 1100px) { height: 112px; min-height: 112px; }
-        @media (max-width: 650px) { height: 184px; min-height: 184px; }
+        @media (max-width: 650px) { height: auto; min-height: 214px; }
     `}
 `
 const Preview = styled.div`
@@ -47,6 +48,7 @@ const Preview = styled.div`
         height: 100%;
         flex: 0 0 148px;
         @media (max-width: 900px) { width: 124px; flex-basis: 124px; }
+        @media (max-width: 650px) { width: 112px; flex-basis: 112px; height: auto; align-self: stretch; }
     `}
 `
 const MapPreview = styled.div`
@@ -74,7 +76,7 @@ const Body = styled.div`
     display: flex; flex: 1; flex-direction: column; padding: 11px 12px; gap: 8px; min-height: 0;
     ${p => p.$list && css`
         display: grid;
-        grid-template-columns: minmax(0, 1.6fr) 220px minmax(150px, 1fr) 142px;
+        grid-template-columns: minmax(0, 1.6fr) 220px minmax(150px, 1fr) 124px;
         align-items: center;
         gap: 12px;
         padding: 6px 10px;
@@ -167,7 +169,7 @@ const Actions = styled.div`
     display: flex; gap: 8px; margin-top: auto; padding-top: 2px;
     ${p => p.$list && css`
         align-items: center;
-        width: 142px;
+        width: 124px;
         margin: 0;
         padding: 0;
         white-space: nowrap;
@@ -299,7 +301,7 @@ export const RouteTileSummaryView = (props) => {
                 </Stats>
                 <RouteProfile points={points} list={list} />        
                 <Actions $list={list}>
-                    {onOK || onClick ? <OpenButton $list={list} responsive shape='rounded' primary no3D type='button' id='details' logContext={ {tile:title}} onClick={e => { stop(e); open(e) }} aria-label={`View details for ${title}`}>{list ? 'Details' : buttonText}<ArrowRightIcon size={16} /></OpenButton> : null}
+                    {onOK || onClick ? <OpenButton $list={list} responsive shape='rounded' size='small' primary no3D type='button' id='details' logContext={ {tile:title}} onClick={e => { stop(e); open(e) }} aria-label={`View details for ${title}`}>{list ? 'Details' : buttonText}<ArrowRightIcon size={14} /></OpenButton> : null}
                     {canDelete && onDelete ? <IconButton type='button' aria-label={`Delete ${title}`}
                         onClick={onDeleteClick}><TrashIcon size={17} /></IconButton>
                     : null}

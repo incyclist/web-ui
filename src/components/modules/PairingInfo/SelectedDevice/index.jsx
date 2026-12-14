@@ -1,33 +1,37 @@
 import React from 'react';
 import styled from 'styled-components';
-import AppTheme from '../../../../theme';
+import { getTheme } from '../../../../theme';
 import { ContainerTitle } from '../../../atoms/Title';
 import { ConnectionStatus } from '../ConnectionStatus';
 import { AwaitedFrame, hoverFrame, tileSize } from '../tile';
 
-const style  = AppTheme.get().devices;
-
 const Container = styled.div`
     display: flex;
-    position:relative;
+    position: relative;
     flex-direction: column;
     box-sizing: border-box;
-    background: ${props => props.background};
+    background: ${props => props.$background};
+    border: ${props => props.$borderWidth || '1px'} solid ${props => props.$borderColor};
+    border-radius: ${props => getTheme(props).radius.panel};
     ${props => tileSize(props.$compact)}
-
-    top:0;
-    left:0;
-    bottom:0;
-    right:0;
-    padding: 0;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    padding: clamp(12px, 1.8vh, 22px) clamp(14px, 1.4vw, 22px) 0 clamp(14px, 1.4vw, 22px);
     margin: 0;
-    overflow: none;
-    transition: all 0.2s;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
     &:hover {
-        box-shadow: 0px 15px 10px 0px rgba(0, 0, 0, 1)
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    &:focus-visible {
+        outline: 3px solid ${props => getTheme(props).colors.focus};
+        outline-offset: 2px;
     }
     ${hoverFrame}
-
+    @media (prefers-reduced-motion: reduce) { transition: none; }
 `
 const DeviceName = styled.div`
     position: absolute;
@@ -36,47 +40,55 @@ const DeviceName = styled.div`
     justify-content: center;
     align-items: center;
     text-align: center;
-    font-size: 3vh;
+    font-size: ${props => getTheme(props).typography.body};
+    font-weight: 500;
     
     width: 100%;
-    height: 60%;
-    top: 0;
+    height: 36%;
+    top: 22%;
     left:0;
-    color: white;
+    padding: 0 16px;
+    box-sizing: border-box;
+    color: ${props => getTheme(props).detail.text};
 `
 
 const Info = styled.div`
     position: absolute;
-    height: 33%;
-    min-heigt: 33%
+    height: 28%;
+    min-height: 28%;
     display: flex;
     flex-direction: row;
-    font-size: 3vh;
+    font-size: ${props => getTheme(props).typography.keyFigure};
     justify-content: center;
-    align-items: center;
+    align-items: baseline;
     text-align: center;
 
     width: 100%;
-    top: 47%;
+    top: 50%;
     left:0;
-    color: white;
+    padding: 0 16px;
+    box-sizing: border-box;
+    color: ${props => getTheme(props).detail.text};
 `
 
 const RoleLabel = styled.div`
-    font-size: 2vh;
+    font-size: ${props => getTheme(props).typography.label};
     font-style: italic;
+    color: ${props => getTheme(props).detail.subtleText};
     margin: 0.3vh 0;
 `
 
 const Unit = styled.div`
-    font-size: 2vh;
-    color: white;
-    margin-left: 0.5vw;
+    font-size: ${props => getTheme(props).typography.body};
+    color: ${props => getTheme(props).detail.subtleText};
+    margin-left: 0.4vw;
 `
 
 const Value = styled.div`
-    font-size: 3vh;
-    color: white;
+    font-size: ${props => getTheme(props).typography.keyFigure};
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: ${props => getTheme(props).detail.text};
 `
 
 
@@ -99,20 +111,42 @@ export const SelectedDevice = ( {title, capability, value, unit, deviceName, ima
             onUse(capability)
     }
 
-    // T16: switched off by the rider, but the device is still remembered - shown muted, with no
-    // value, and the toggle in the off position (onUse turns it back on, with no new scan).
-    // Dimmed: kept, but not used while the ride falls back to another device - the same muted look
-    // and no value, but no toggle at all; a click on the tile calls onClick like on any other tile
+    // Tile state semantics:
+    // - Muted (disabled/dimmed): solid dark idle surface, grey border
+    // - Failed: red tint + red border
+    // - Connected: green tint + green border (clearly distinct from amber "waiting")
+    // - Connecting/other active: dark solid surface + amber border
+    const theme = getTheme()
     const muted = disabled || dimmed
-    const failed = connectState==='failed'
-    const background = muted ? style.searching.background : failed ? style.failed.background : style.selected.background
+    const failed = connectState === 'failed'
+    const connected = connectState === 'connected'
+
+    let background = theme.status.idleTileBackground
+    let borderColor = theme.detail.border
+    let borderWidth = '1px'
+
+    if (!muted) {
+        if (failed) {
+            background = theme.status.dangerTileBackground
+            borderColor = theme.status.danger
+            borderWidth = '2px'
+        } else if (connected) {
+            background = theme.status.connectedTileBackground
+            borderColor = theme.status.connected
+            borderWidth = '2px'
+        } else {
+            background = theme.status.idleTileBackground
+            borderColor = theme.status.searching
+            borderWidth = '2px'
+        }
+    }
 
     const role = roleLabel ? <RoleLabel>{roleLabel}</RoleLabel> : null
     const roleFirst = trainerRole==='trainer'
 
     return (
-        <Container background={background} $compact={compact} onClick={ onContainerClicked}>
-            <ContainerTitle size='2.5vh'  bold={true}>{title??capability} </ContainerTitle>
+        <Container $background={background} $borderColor={borderColor} $borderWidth={borderWidth} $compact={compact} onClick={ onContainerClicked}>
+            <ContainerTitle size='clamp(14px, 2vh, 24px)' bold={true}>{title??capability} </ContainerTitle>
             <DeviceName>
                 {roleFirst ? role : null}
                 <div>{deviceName}</div>

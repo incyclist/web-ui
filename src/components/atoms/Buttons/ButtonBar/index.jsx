@@ -8,9 +8,10 @@ export const ButtonBarC = styled.div`
     flex-direction: row;
     justify-content: ${props => props.justify||'start'};    
     align-items: ${props => props.align || 'center'};
+    gap: 10px;
     margin:auto;
-    display: flex;
-    padding:0;
+    padding: ${props => props.padding || '0'};
+    box-sizing: border-box;
     top:0;
     left:0;
     height: ${props => props.height|| '7.7vh'};

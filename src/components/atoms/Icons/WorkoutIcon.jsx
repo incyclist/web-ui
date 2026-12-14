@@ -5,7 +5,7 @@ export const WorkoutIcon = ({width,height,size,color='current'})=> {
         <svg
             width={width||size||50}
             height={height||size||50}
-            viewBox="0 0 256 256"
+            viewBox="24 108 160 156"
         >
     
             <g className="icon_workout">

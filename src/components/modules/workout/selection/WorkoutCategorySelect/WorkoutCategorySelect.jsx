@@ -11,10 +11,10 @@ const DEFAULT_STYLING = { labelWidth: '12ch', labelPosition: 'before' }
  */
 export const WorkoutCategorySelect = ({
     value, groups, onChange,
-    labelWidth = DEFAULT_STYLING.labelWidth, labelPosition = DEFAULT_STYLING.labelPosition
+    labelWidth = DEFAULT_STYLING.labelWidth, labelPosition = DEFAULT_STYLING.labelPosition, modern = false
 }) => {
     const [showEdit, setShowEdit] = useState(false)
-    const styling = { labelWidth, labelPosition }
+    const styling = { labelWidth, labelPosition, modern }
 
     const onSelected = (selected) => {
         if (selected === ADD_CATEGORY) {

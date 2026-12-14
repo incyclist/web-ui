@@ -398,7 +398,10 @@ export const RouteDetailsDialog = (props) => {
     if(!refInitialized.current || !route)
         return null;
 
+    const { inShell = false, shellSelected = 'routes', backLabel = 'Routes', closePage } = props
+
     return <RouteDetails {...args} 
+    inShell={inShell} shellSelected={shellSelected} backLabel={backLabel} closePage={closePage}
     onStart={onStartHandler} onCancel={onCancelHandler}  onAddWorkout={onAddWorkoutHandler} onClearWorkout={onClearWorkoutHandler}
     onDownload={onDownloadHandler} onCancelDownload={onCancelDownloadHandler} 
     onConvert={onConvertHandler} onCancelConvert={onCancelConvertHandler}

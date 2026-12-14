@@ -3,30 +3,40 @@ import styled from "styled-components";
 
 import Loader from "react-spinners/BounceLoader";
 import { CheckIcon, XCircleFillIcon } from "@primer/octicons-react";
+import { getTheme } from "../../../../theme";
 
-// on/off colours match the mobile toggle
+// Green = on/working with dark thumb; grey = off with light thumb (unified across desktop & mobile)
 const Toggle = styled.button`
     position: absolute;
     right: 1vw;
     top: 50%;
     transform: translateY(-50%);
     width: 3.9vh;
+    min-width: 36px;
     height: 2.2vh;
+    min-height: 20px;
     padding: 0;
     border: none;
-    border-radius: 1.1vh;
+    border-radius: ${props => getTheme(props).radius.pill};
     cursor: pointer;
-    background: ${props => props.$on ? 'lightgreen' : '#767577'};
+    background: ${props => props.$on ? getTheme(props).status.connected : getTheme(props).status.idle};
     &::after {
         content: '';
         position: absolute;
-        top: 0.25vh;
-        left: ${props => props.$on ? 'calc(100% - 1.95vh)' : '0.25vh'};
-        width: 1.7vh;
-        height: 1.7vh;
+        top: 2px;
+        left: ${props => props.$on ? 'calc(100% - 18px)' : '2px'};
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
-        background: ${props => props.$on ? 'green' : '#f4f3f4'};
+        background: ${props => props.$on ? getTheme(props).colors.primaryButtonInk : getTheme(props).detail.text};
         transition: left 0.15s;
+    }
+    &:focus-visible {
+        outline: 2px solid ${props => getTheme(props).colors.focus};
+        outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &::after { transition: none; }
     }
 `
 
@@ -35,15 +45,17 @@ const Toggle = styled.button`
 const Status = styled.div`
     position: absolute;
     box-sizing: border-box;
-    ${props => props.$noToggle ? 'padding: 0 1vw;' : 'padding-right: calc(3.9vh + 1.5vw);'}
+    ${props => props.$noToggle ? 'padding: 0 1vw;' : 'padding-right: calc(3.9vh + 1.5vw); padding-left: 0.8vw;'}
     overflow: hidden;
     white-space: nowrap;
-    background: black;
+    background: ${props => getTheme(props).shell.surface};
+    border-top: 1px solid ${props => getTheme(props).detail.border};
     height: 20%;
-    min-heigt: 20%;
+    min-height: 20%;
     display: flex;
     flex-direction: row;
-    font-size: 2vh;
+    font-size: ${props => getTheme(props).typography.label};
+    font-weight: 600;
     justify-content: center;
     align-items: center;
     text-align: center;
@@ -51,7 +63,7 @@ const Status = styled.div`
     width: 100%;
     top: 80%;
     left:0;
-    color: white;
+    color: ${props => getTheme(props).detail.text};
 `
 
 // one line only; min-width: 0 lets the flex item shrink below its text so the ellipsis can show
@@ -61,9 +73,16 @@ const Text = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
-    text-transform: ${props => props.$asIs ? 'none' : 'uppercase'};
-    margin-left: 0.2vw;
-    color: ${props => props.$searching ? '#f5a623' : 'inherit'};
+    text-transform: ${props => props.$asIs ? 'none' : 'capitalize'};
+    margin-left: 0.3vw;
+    color: ${props => {
+        const t = getTheme(props)
+        if (props.$searching) return t.status.searchingText
+        if (props.$connected) return t.status.connectedText
+        if (props.$failed) return t.status.dangerText
+        if (props.$muted) return t.detail.subtleText
+        return 'inherit'
+    }};
 `
 
 // the page service's own footer copy is shown as written; otherwise the state text ('Found', shown
@@ -75,14 +94,14 @@ const getActiveText = (footerText, stateText, state) => {
 }
 
 export const LaunchStatusIcon = ( {status}) => {
-
+    const theme = getTheme()
 
     switch (status) {
-        case 'failed': return <XCircleFillIcon fill='red' size={24} />
-        case 'connected': return <CheckIcon fill='green' size={24} />
-        case 'connecting': return <div><Loader size={24} color='white'/></div>
+        case 'failed': return <XCircleFillIcon fill={theme.status.danger} size={18} />
+        case 'connected': return <CheckIcon fill={theme.status.connected} size={18} />
+        case 'connecting': return <div><Loader size={18} color={theme.detail.text}/></div>
         default: 
-            return <Loader size={24}/>
+            return <Loader size={18} color={theme.status.searching}/>
             
     }
 }
@@ -96,7 +115,7 @@ export const ConnectionStatus = ({state,disabled,dimmed,footer,footerText,stateT
     if (dimmed) {
         return (
             <Status $noToggle>
-                <Text $asIs>{footerText ?? footer}</Text>
+                <Text $asIs $muted>{footerText ?? footer}</Text>
             </Status>
         )
     }
@@ -121,13 +140,15 @@ export const ConnectionStatus = ({state,disabled,dimmed,footer,footerText,stateT
     // the footer copy already says how the tile stands (an icon could contradict it, e.g. a red
     // cross next to "waiting"), and while the helper is open the strip needs the room for the text
     const showIcon = !disabled && !footerText && !compact
+    const isConnected = !disabled && state === 'connected' && !active.searching
+    const isFailed = !disabled && state === 'failed' && !active.searching
 
     return (
         <Status>
             {showIcon && <LaunchStatusIcon status={state}/>}
             {disabled ?
-                <Text>{footerText ?? footer ?? 'Not used'}</Text> :
-                <Text $asIs={active.asIs} $searching={active.searching}>{active.text}</Text>
+                <Text $asIs $muted>{footerText ?? footer ?? 'Not used'}</Text> :
+                <Text $asIs={active.asIs} $searching={active.searching} $connected={isConnected} $failed={isFailed}>{active.text}</Text>
             }
             <Toggle
                 type="button"

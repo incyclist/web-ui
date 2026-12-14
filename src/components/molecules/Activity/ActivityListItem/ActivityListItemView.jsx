@@ -43,9 +43,9 @@ export const ActivityListItemView = ({ id, title, dateTime, dateTimeISO, duratio
                 </> : <small role='status'>{loading ? 'Loading power profile…' : 'Power profile unavailable'}</small>}
             </Profile>
             <Actions>
-                {onOpen ? <OpenButton responsive shape='rounded' primary no3D type='button' text='Details'
+                {onOpen ? <OpenButton responsive shape='rounded' size='small' primary no3D type='button' text='Details'
                     logContext={{ activityId: id }} aria-label={`View details for ${title}`}
-                    onClick={() => onOpen('details')}><ArrowRightIcon size={16} /></OpenButton> : null}
+                    onClick={() => onOpen('details')}><ArrowRightIcon size={14} /></OpenButton> : null}
                 {onDelete ? <DeleteButton responsive shape='rounded' secondary no3D type='button'
                     aria-label={`Delete ${title}`} logContext={{ button: 'delete', activityId: id }}
                     onClick={onDelete}><TrashIcon size={17} /></DeleteButton> : null}

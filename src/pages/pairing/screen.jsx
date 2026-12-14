@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import MainPage from '../../components/molecules/MainPage';
-import {PageTitle} from '../../components/atoms/Title';
+import { AppShell } from '../../components/molecules/AppShell';
+import { PageTitle } from '../../components/atoms/Title';
 import styled, { css } from 'styled-components';
 import { ConflictStepDialog, PairingHelperPanel, PairingStatusLine, SearchingDevice, SelectedDevice } from '../../components/modules/PairingInfo';
-import {InterfaceInfo}  from '../../components/modules/PairingInfo/InterfaceSettings/interface-info';
+import { InterfaceInfo, getInterfaceDisplayState, getInterfaceLabel } from '../../components/modules/PairingInfo/InterfaceSettings/interface-info';
 import { Button } from '../../components/atoms/Buttons/Button';
 import { getStatusLinkHandler, isHelperShown } from './utils';
+import { getTheme } from '../../theme';
 
 // the helper panel's width: about a third of the page, never narrower than its text needs
 const PANEL_WIDTH = 'max(280px, 28vw)'
@@ -25,14 +27,15 @@ const RowLabel = styled.div`
     flex-direction: column;
     justify-content: center;
     text-align: right;
-    color: white;
+    color: ${p => getTheme(p).detail.text};
     pointer-events: none;
     >div:first-child {
-        font-size: 2.2vh;
+        font-size: ${p => getTheme(p).typography.body};
         font-weight: bold;
     }
     >div:last-child {
-        font-size: 1.8vh;
+        font-size: ${p => getTheme(p).typography.label};
+        color: ${p => getTheme(p).detail.subtleText};
     }
 `
 
@@ -48,8 +51,8 @@ const CompactRowLabel = styled.div`
     align-items: baseline;
     white-space: nowrap;
     overflow: hidden;
-    color: white;
-    font-size: max(12px, 1.8vh);
+    color: ${p => getTheme(p).detail.text};
+    font-size: ${p => getTheme(p).typography.label};
     pointer-events: none;
 `
 
@@ -63,6 +66,7 @@ const CompactRowLabelSubtext = styled.span`
     overflow: hidden;
     text-overflow: ellipsis;
     margin-left: 0.5vw;
+    color: ${p => getTheme(p).detail.subtleText};
 `
 
 const renderRowLabel = (label, compact) => {
@@ -101,11 +105,19 @@ const BottomRow = styled.div`
     justify-content: center;
     padding-top: 6vh;
     padding-bottom: 4vh;
+    ${props => (!props.$compact && props.$inShell) ? 'padding-left: 11.5vw; padding-right: 1vw; box-sizing: border-box;' : ''}
     >* {
-        margin-right: 5vw;
+        margin-right: 4vw;
     }
     ${props => props.$compact ? compactRow : ''}
     ${props => props.$compact ? 'min-height: 22vh; padding-top: 4vh; padding-bottom: 3vh;' : ''}
+    @media (max-width: 780px) {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 36px 12px 16px 12px;
+        min-height: auto;
+        >* { margin-right: 0; }
+    }
 `
 
 const TopRow = styled.div`
@@ -116,11 +128,19 @@ const TopRow = styled.div`
     justify-content: center;
     padding-top: 7vh;
     padding-bottom: 4vh;
+    ${props => (!props.$compact && props.$inShell) ? 'padding-left: 11.5vw; padding-right: 1vw; box-sizing: border-box;' : ''}
     >* {
         margin-right: 4vw;
     }
     ${props => props.$compact ? compactRow : ''}
     ${props => props.$compact ? 'min-height: 22vh; padding-top: 5vh; padding-bottom: 3vh;' : ''}
+    @media (max-width: 780px) {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 36px 12px 16px 12px;
+        min-height: auto;
+        >* { margin-right: 0; }
+    }
 `
 
 // the title stays on top; below it, the status line, rows and buttons share the width with the helper
@@ -130,12 +150,19 @@ const Body = styled.div`
     min-height: 0;
     display: flex;
     flex-direction: row;
+    overflow-y: auto;
+    @media (max-width: 900px) {
+        flex-direction: column;
+    }
 `
 
 const Main = styled.div`
     position: relative;
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 `
 
 // from under the status line to above the button bar
@@ -144,25 +171,126 @@ const HelperSlot = styled.div`
     width: ${PANEL_WIDTH};
     margin-top: 5vh;
     margin-bottom: 11vh;
+    @media (max-width: 900px) {
+        width: calc(100% - 24px);
+        margin: 12px;
+    }
+`
+
+const FooterBar = styled.footer`
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 24px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    background: ${p => getTheme(p).shell.barSurface};
+    border-top: 1px solid ${p => getTheme(p).shell.border};
+
+    @media (max-width: 780px) {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        padding: 12px 14px;
+    }
 `
 
 const Buttons = styled.div`
-    position: absolute;
-    width:100%;
-    height: 10vh;
-    bottom: 0px;
-    min-height: 10vh;
-    max-height: 10vh;
     display: flex;
     flex-direction: row;
-    justify-content: center;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+
+    @media (max-width: 780px) {
+        justify-content: flex-end;
+    }
 `
 
-const Interfaces = styled.div`
-    position: absolute;
-    bottom:1vh;
-    left:1vw;
+const ConnectionsLine = styled.div`
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+`
 
+const ConnectionsPopover = styled.div`
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+    min-width: 240px;
+    padding: 8px;
+    border-radius: ${p => getTheme(p).radius.panel};
+    border: 1px solid ${p => getTheme(p).detail.border};
+    background: ${p => getTheme(p).overlay.surface};
+    box-shadow: ${p => getTheme(p).overlay.shadow};
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 40;
+`
+
+const PopoverTitle = styled.div`
+    padding: 4px 10px 6px 10px;
+    font-size: ${p => getTheme(p).typography.label};
+    font-weight: 600;
+    color: ${p => getTheme(p).detail.subtleText};
+    border-bottom: 1px solid ${p => getTheme(p).detail.divider};
+`
+
+const PopoverRow = styled.button`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: ${p => getTheme(p).radius.control};
+    background: transparent;
+    color: ${p => getTheme(p).detail.text};
+    font-family: inherit;
+    font-size: ${p => getTheme(p).typography.body};
+    text-align: left;
+    cursor: ${p => p.disabled ? 'default' : 'pointer'};
+    transition: background-color 140ms ease;
+
+    &:hover:not(:disabled) {
+        background: ${p => getTheme(p).shell.hoverBackground};
+    }
+    &:focus-visible {
+        outline: 2px solid ${p => getTheme(p).colors.focus};
+        outline-offset: -2px;
+    }
+`
+
+const PopoverLeft = styled.span`
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+`
+
+const PopoverDot = styled.span`
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: ${p => getTheme(p).radius.pill};
+    background: ${p => p.$color};
+    flex-shrink: 0;
+`
+
+const PopoverState = styled.span`
+    font-size: ${p => getTheme(p).typography.label};
+    color: ${p => p.$failed ? getTheme(p).status.dangerText : getTheme(p).detail.subtleText};
 `
 
 // Purely a renderer of the page service's display props: tile order/role, row labels, status, helper,
@@ -174,12 +302,14 @@ const Interfaces = styled.div`
 // The panel beside the tiles only ever holds the helper. A conflict found by the search is shown in
 // the same modal dialog a pick in the Resistance list uses for its conflicts, whenever the service
 // hands one over - the service already holds it back while the helper or a device list is open.
-export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, buttons, helper, pendingConflict}) => {
+export const PairingScreen = ({ capabilities, interfaces, connectRetry, status, buttons, helper, pendingConflict, inShell = false }) => {
 
     const ref = useRef(null);
+    const connectionsRef = useRef(null);
 
-    const [,setWidth] = useState()
-    const [,setHeight] = useState()
+    const [, setWidth] = useState()
+    const [, setHeight] = useState()
+    const [connectionsOpen, setConnectionsOpen] = useState(false)
 
     useEffect(() => {
         const div = ref.current;
@@ -187,7 +317,30 @@ export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, but
             window.addEventListener("resize", onResize);
         }
         onResize()
-    })
+        return () => {
+            if (div) {
+                window.removeEventListener("resize", onResize);
+            }
+        }
+    }, [])
+
+    useEffect(() => {
+        if (!connectionsOpen) return
+        const onDocClick = (e) => {
+            if (connectionsRef.current && !connectionsRef.current.contains(e.target)) {
+                setConnectionsOpen(false)
+            }
+        }
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setConnectionsOpen(false)
+        }
+        document.addEventListener('mousedown', onDocClick)
+        window.addEventListener('keydown', onKeyDown)
+        return () => {
+            document.removeEventListener('mousedown', onDocClick)
+            window.removeEventListener('keydown', onKeyDown)
+        }
+    }, [connectionsOpen])
 
     const top = capabilities?.top ?? []
     const bottom = capabilities?.bottom ?? []
@@ -195,13 +348,16 @@ export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, but
     const panelShown = isHelperShown(helper)
     const onStatusLink = getStatusLinkHandler(status, helper)
 
-    const onResize = () =>  {
+    const onResize = () => {
         setWidth(window.innerWidth)
         setHeight(window.innerHeight)
-
     }
 
-    const renderTile = (c,idx) => {
+    const orderedButtons = buttons?.length
+        ? [...buttons.filter(b => !b.primary), ...buttons.filter(b => b.primary)]
+        : []
+
+    const renderTile = (c, idx) => {
         return c.deviceName ?
             <SelectedDevice key={idx} title={c.title} capability={c.capability} deviceName={c.deviceName} connectState={c.connectState} value={c.value} unit={c.unit} disabled={c.disabled} dimmed={c.dimmed}
                 footer={c.emptyFooter} footerText={c.footerText?.full} stateText={c.stateText} roleLabel={c.roleLabel} trainerRole={c.trainerRole} awaited={c.awaited} compact={panelShown}
@@ -209,47 +365,130 @@ export const PairingScreen = ( {capabilities,interfaces,connectRetry,status, but
             <SearchingDevice key={idx} title={c.title} capability={c.capability} awaited={c.awaited} helpText={c.helpText?.full} footer={c.footerText?.full ?? c.emptyFooter} compact={panelShown} onClick={c.onClick} />
     }
 
-    return (
-        <MainPage className='main'>
-            <PageTitle>Devices</PageTitle>
+    const content = (
+        <>
             <Body>
                 <Main>
-                    <PairingStatusLine status={status} onLinkClick={onStatusLink} />
-                    <TopRow className='top' $compact={panelShown}>
-                        {renderRowLabel(rowLabels?.top, panelShown)}
-                        {top.map(renderTile)}
-                    </TopRow>
-                    <BottomRow className='bottom' $compact={panelShown}>
-                        {renderRowLabel(rowLabels?.bottom, panelShown)}
-                        {bottom.map(renderTile)}
-                    </BottomRow>
-                    {buttons?.length ?
-                        <Buttons>
-                            {buttons.map( (b,idx)=> <Button key={idx} height={'6vh'} width={'auto'} minWidth={'8vw'} padding={'0 1.5vw'} primary={b.primary} text={b.label} onClick={b.onClick} />)}
-                        </Buttons>
-                    : null}
+                    <div>
+                        <PairingStatusLine status={status} onLinkClick={onStatusLink} />
+                        <TopRow className='top' $compact={panelShown} $inShell={inShell}>
+                            {renderRowLabel(rowLabels?.top, panelShown)}
+                            {top.map(renderTile)}
+                        </TopRow>
+                        <BottomRow className='bottom' $compact={panelShown} $inShell={inShell}>
+                            {renderRowLabel(rowLabels?.bottom, panelShown)}
+                            {bottom.map(renderTile)}
+                        </BottomRow>
+                    </div>
                 </Main>
-                {panelShown ?
+
+                {panelShown ? (
                     <HelperSlot>
                         <PairingHelperPanel helper={helper} />
                     </HelperSlot>
-                : null}
+                ) : null}
             </Body>
-            {pendingConflict ?
-                <ConflictStepDialog id='PairingConflict' conflict={pendingConflict} armDelay={CONFLICT_ARM_DELAY} />
-            : null}
-            {interfaces?.length ?
-                <Interfaces>
-                    { interfaces.map( (info,idx)=>
-                        <InterfaceInfo
-                            name={info.name} connectRetry={connectRetry} isScanning={info.isScanning} enabled={info.enabled} protocol={info.protocol} ifState={info.state} key={idx} size='5vh'
-                                        onClick={info.onClick}
-                                    />
-                                )}
-                </Interfaces>
-                :null}
 
-        </MainPage>
+            {(interfaces?.length || orderedButtons.length) ? (
+                <FooterBar>
+                    {interfaces?.length ? (
+                        <ConnectionsLine ref={connectionsRef}>
+                            {interfaces.map((info, idx) =>
+                                <InterfaceInfo
+                                    name={info.name}
+                                    connectRetry={connectRetry}
+                                    isScanning={info.isScanning}
+                                    enabled={info.enabled}
+                                    protocol={info.protocol}
+                                    ifState={info.state}
+                                    key={idx}
+                                    onClick={info.onClick}
+                                />
+                            )}
+                            <Button
+                                responsive
+                                shape="rounded"
+                                size="small"
+                                ghost
+                                no3D
+                                text="Connections…"
+                                aria-expanded={connectionsOpen}
+                                onClick={() => setConnectionsOpen(prev => !prev)}
+                            />
+                            {connectionsOpen ? (
+                                <ConnectionsPopover role="menu" aria-label="Connections">
+                                    <PopoverTitle>Connections</PopoverTitle>
+                                    {interfaces.map((info, idx) => {
+                                        const label = getInterfaceLabel(info.name)
+                                        const { dot, stateText, failed } = getInterfaceDisplayState({
+                                            enabled: info.enabled,
+                                            ifState: info.state,
+                                            isScanning: info.isScanning,
+                                        })
+                                        const disabled = info.state === 'unavailable'
+                                        return (
+                                            <PopoverRow
+                                                key={idx}
+                                                type="button"
+                                                role="menuitem"
+                                                disabled={disabled}
+                                                onClick={() => {
+                                                    setConnectionsOpen(false)
+                                                    info.onClick?.()
+                                                }}
+                                            >
+                                                <PopoverLeft>
+                                                    <PopoverDot $color={dot} aria-hidden="true" />
+                                                    <span>{label}</span>
+                                                </PopoverLeft>
+                                                <PopoverState $failed={failed}>{stateText}</PopoverState>
+                                            </PopoverRow>
+                                        )
+                                    })}
+                                </ConnectionsPopover>
+                            ) : null}
+                        </ConnectionsLine>
+                    ) : <div />}
+                    {orderedButtons.length ? (
+                        <Buttons>
+                            {orderedButtons.map((b, idx) => (
+                                <Button
+                                    key={idx}
+                                    responsive
+                                    shape='rounded'
+                                    size='large'
+                                    no3D
+                                    primary={b.primary}
+                                    ghost={!b.primary}
+                                    text={b.label}
+                                    onClick={b.onClick}
+                                />
+                            ))}
+                        </Buttons>
+                    ) : null}
+                </FooterBar>
+            ) : null}
+
+            {pendingConflict ? (
+                <ConflictStepDialog conflict={pendingConflict} armDelay={CONFLICT_ARM_DELAY} />
+            ) : null}
+        </>
     )
 
+    if (inShell) {
+        return (
+            <div ref={ref} style={{ width: '100%', height: '100%' }}>
+                <AppShell selected="devices" title="Devices">
+                    {content}
+                </AppShell>
+            </div>
+        )
+    }
+
+    return (
+        <MainPage ref={ref}>
+            <PageTitle>Select Devices</PageTitle>
+            {content}
+        </MainPage>
+    )
 }

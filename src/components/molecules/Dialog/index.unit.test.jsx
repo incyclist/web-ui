@@ -62,4 +62,16 @@ describe('Dialog', () => {
         pressEsc()
         expect(escA).toHaveBeenCalledTimes(1)
     })
+
+    test('omits dark scrim and backdrop blur by default (in-ride dialogs keep the road visible)', () => {
+        render(<Dialog id="RideOptions" onESC={vi.fn()} />)
+        const backdrop = getComputedStyle(document.querySelector('.dialog').parentElement)
+        expect(backdrop.backgroundColor).toMatch(/^(rgba\(0,\s*0,\s*0,\s*0\)|transparent|)$/)
+    })
+
+    test('applies scrim when explicitly requested by menu-page dialogs', () => {
+        render(<Dialog id="Settings" scrim onESC={vi.fn()} />)
+        const backdrop = getComputedStyle(document.querySelector('.dialog').parentElement)
+        expect(backdrop.backgroundColor).not.toMatch(/^(rgba\(0,\s*0,\s*0,\s*0\)|transparent|)$/)
+    })
 })

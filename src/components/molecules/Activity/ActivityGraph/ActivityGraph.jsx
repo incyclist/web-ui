@@ -54,12 +54,24 @@ const ActivityGraphView  = ({activity,ftp,width,height,units}) => {
             }
 
             return (
-                <div style={{background: 'white',color:'black', fontSize:'1.5vh', width: '20ch'}}>
-                {getDistance()}<br/>
-                { speed!==undefined ? `Speed: ${speed.toFixed(1)} ${units?.speed??'km/h'}` :''}<br/> 
-                { power!==undefined ? `Power: ${power.toFixed(0)} W`:''} <br/>
-                { heartrate!==undefined ? `Heartrate: ${heartrate.toFixed(0)} bpm` : ''}  <br/> 
-                { elevation!==undefined ? `Elevation: ${elevation.toFixed(0)} ${units?.elevation??'m'}` :''}<br/> 
+                <div style={{
+                    background: '#1c1824',
+                    color: '#f7f5fa',
+                    border: '1px solid #5c506a',
+                    borderRadius: '8px',
+                    padding: '8px 10px',
+                    fontSize: '12px',
+                    lineHeight: '1.45',
+                    fontVariantNumeric: 'tabular-nums',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                    minWidth: '150px',
+                    whiteSpace: 'nowrap',
+                }}>
+                    <div><strong>{getDistance()}</strong></div>
+                    {speed !== undefined ? <div>Speed: {speed.toFixed(1)} {units?.speed ?? 'km/h'}</div> : null}
+                    {power !== undefined ? <div>Power: {power.toFixed(0)} W</div> : null}
+                    {heartrate !== undefined ? <div>Heartrate: {heartrate.toFixed(0)} bpm</div> : null}
+                    {elevation !== undefined ? <div>Elevation: {elevation.toFixed(0)} {units?.elevation ?? 'm'}</div> : null}
                 </div>
             );
         }
@@ -211,6 +223,9 @@ const ActivityGraphView  = ({activity,ftp,width,height,units}) => {
     const {power,heartrate} = getData()
     const pc = getPowerConfig()
     const hc = getHeartrateConfig()
+    const channel = props.channel ?? 'all'
+    const showPower = (channel === 'all' || channel === 'power') && power?.length > 0
+    const showHr = (channel === 'all' || channel === 'heartrate') && heartrate?.length > 0
 
     if (!width || !height)
         return false
@@ -222,52 +237,53 @@ const ActivityGraphView  = ({activity,ftp,width,height,units}) => {
         return  (v/1000).toFixed(1) 
     }
 
+    const plotHeight = Math.max(120, height - 28)
+
     return (
         <AppThemeProvider>
             <ErrorBoundary hideOnError debug>
-            <Column className="column activityGraph">
-                <Row position='relative' className="row activityGraphLabels">
-                    {power?.length ? <Column background={pc.background} color={pc.text} margin='0 1vw 0 0'>Power</Column>:null}
-                    {heartrate?.length ? <Column background={hc.background} color={hc.text} margin='0 1vw 0 0'>Heartrate</Column>:null}
+            <Column className="column activityGraph" style={{ width: '100%', height: '100%' }}>
+                <Row position='relative' className="row activityGraphLabels" style={{ gap: '8px', padding: '0 0 6px 0', alignItems: 'center' }}>
+                    {showPower ? <span style={{ padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 600, background: 'rgba(51, 140, 255, 0.22)', color: '#9ecbff', border: '1px solid rgba(51, 140, 255, 0.5)' }}>Power (W)</span> : null}
+                    {showHr ? <span style={{ padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 600, background: 'rgba(255, 255, 255, 0.12)', color: '#f7f5fa', border: '1px solid rgba(255, 255, 255, 0.35)' }}>Heartrate (bpm)</span> : null}
                 </Row>
 
-                <ContainerArea position='relative' ref= {refHighlight}>
+                <ContainerArea position='relative' ref={refHighlight} style={{ flex: '1 1 0', minHeight: 0 }}>
                     
-                    <div className='graph1' style={{  zIndex:998, top:0, position:'absolute' }}>
-                        <XYPlot margin={{right: 40}} width={width} height={height}  >
-                            {width && <HorizontalGridLines direction='horizontal' attr='y' />}
-                            {width && <VerticalGridLines direction='vertical' attr='x' />}
-                            {width && <XAxis attr='x' tickFormat={ xTicks } style={{text: {stroke:'white', fontSize:'1.5vh'}}} />}
-                            {width && <YAxis attr='y' orientation='left' tickFormat={ v => v? `${v.toFixed(0)}`:undefined } style={{
-                                text: {stroke:pc.line, fontSize:'1.5vh'}
-                            }}/>}
+                    <div className='graph1' style={{ zIndex: 998, top: 0, position: 'absolute' }}>
+                        <XYPlot margin={{ left: 42, right: 42, top: 8, bottom: 32 }} width={width} height={plotHeight}>
+                            {width && <HorizontalGridLines direction='horizontal' attr='y' style={{ stroke: 'rgba(255,255,255,0.08)' }} />}
+                            {width && <VerticalGridLines direction='vertical' attr='x' style={{ stroke: 'rgba(255,255,255,0.06)' }} />}
+                            {width && <XAxis attr='x' tickFormat={xTicks} style={{ text: { fill: '#bfb6ce', stroke: 'none', fontSize: '11px' }, line: { stroke: 'rgba(255,255,255,0.18)' } }} />}
+                            {width && showPower && <YAxis attr='y' orientation='left' tickFormat={v => v ? `${v.toFixed(0)}` : undefined} style={{
+                                text: { fill: '#9ecbff', stroke: 'none', fontSize: '11px' },
+                                line: { stroke: 'rgba(255,255,255,0.18)' }
+                            }} />}
 
-                            {width && <PositionMarker 
-                                values={crosshairValues} 
-                                style={ {line:{background:'white', width:2}} } >
+                            {width && <PositionMarker
+                                values={crosshairValues}
+                                style={{ line: { background: '#dd9933', width: 1.5 } }}>
                                 {getCrosshair()}
                             </PositionMarker>}
 
-                            { pc.style === 'bars' ?
-                                <VerticalBarSeries colorType='literal' data={power} /> 
-                                : 
-                                <LineSeries color={pc.line} data={power}   />
-                            }
-
-
+                            {showPower ? (
+                                pc.style === 'bars' ?
+                                    <VerticalBarSeries colorType='literal' data={power} onNearestX={!showHr ? onNearestX : undefined} />
+                                    :
+                                    <LineSeries color={pc.line} data={power} onNearestX={!showHr ? onNearestX : undefined} />
+                            ) : null}
                         </XYPlot>
                     </div>
 
-                    {(heartrate && heartrate.length>0) && <div className='graph2' style={{ zIndex:999, top:2, position:'absolute' }}>
-                        <XYPlot margin={{right: 40}} width={width} height={height} >
-                            {width &&  <YAxis attr='y' orientation='right' tickFormat={ v => v? `${v.toFixed(0)}`:undefined }  style={{
-                                text: {stroke:hc.line, fontSize:'1.5vh'}                                
-                            }}/>}
-                            <LineSeries color={hc.line} data={heartrate} onNearestX={onNearestX}     />
+                    {showHr && <div className='graph2' style={{ zIndex: 999, top: 0, position: 'absolute' }}>
+                        <XYPlot margin={{ left: 42, right: 42, top: 8, bottom: 32 }} width={width} height={plotHeight}>
+                            {width && <YAxis attr='y' orientation='right' tickFormat={v => v ? `${v.toFixed(0)}` : undefined} style={{
+                                text: { fill: '#f7f5fa', stroke: 'none', fontSize: '11px' },
+                                line: { stroke: 'rgba(255,255,255,0.18)' }
+                            }} />}
+                            <LineSeries color={hc.line} data={heartrate} onNearestX={onNearestX} />
                         </XYPlot>
                     </div>}
-
-
                 </ContainerArea>
             </Column>
             </ErrorBoundary>

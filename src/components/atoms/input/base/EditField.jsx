@@ -1,9 +1,10 @@
 import React,{useEffect, useRef, useState} from "react"
-import styled from "styled-components"
+import styled, { css } from "styled-components"
 import { EventLogger } from "gd-eventlog"
 import { Column, Row } from "../../layout/View"
 import { ErrorText } from "../../ErrorText";
 import { copyPropsExcluding } from "../../../../utils/props";
+import { getTheme } from "../../../../theme";
 
 export const innerMargin = (position,{labelPosition,innerMargin='0.4vw'}) => {
     
@@ -16,7 +17,9 @@ export const innerMargin = (position,{labelPosition,innerMargin='0.4vw'}) => {
 }
 
 const View = styled(Column)`
-    padding-bottom: 1vh;    
+    padding-bottom: ${props => props.$modern ? '0' : '1vh'};
+    width: ${props => props.$modern ? '100%' : undefined};
+    box-sizing: border-box;
 `
 
 const Input = styled.input`
@@ -26,7 +29,52 @@ const Input = styled.input`
     text-align: ${props => props.align};
     width:${ props=>props.fontSize};
     height:${ props=>props.fontSize};
+    ${props => props.$modern && css`
+        box-sizing: border-box;
+        width: ${props.$inputWidth || '100%'};
+        min-width: 0;
+        min-height: 40px;
+        height: auto;
+        padding: 8px 12px;
+        border-radius: ${getTheme(props).radius.control};
+        border: 1px solid ${getTheme(props).input.border};
+        background: ${props.disabled ? getTheme(props).input.disabledBackground : getTheme(props).input.background};
+        color: ${getTheme(props).input.text};
+        font-family: inherit;
+        font-size: ${getTheme(props).typography.body};
+        line-height: 1.3;
+        font-variant-numeric: tabular-nums;
+        transition: border-color 160ms ease;
+        &:hover:not(:disabled) {
+            border-color: ${getTheme(props).input.hoverBorder};
+        }
+        &:focus {
+            outline: none;
+            border-color: ${getTheme(props).input.focusBorder};
+            box-shadow: 0 0 0 2px ${getTheme(props).input.focusRing};
+        }
+        &:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+    `}
 `
+
+const ModernInputWrap = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: ${p => p.$alignEnd ? 'flex-end' : 'flex-start'};
+`
+
+const UnitSuffix = styled.span`
+    color: ${p => getTheme(p).detail.subtleText};
+    font-size: ${p => getTheme(p).typography.label};
+    flex-shrink: 0;
+`
+
 //     margin-left: 1vw
 export const Label = styled.label`
     display: inline-block;
@@ -34,25 +82,40 @@ export const Label = styled.label`
     width: ${props=>props.labelWidth};
     margin-right: ${ props=> innerMargin('right',props)};
     margin-left: ${ props=> innerMargin('left',props)};
+    ${props => props.$modern && css`
+        width: ${props.labelWidth || 'auto'};
+        margin: 0;
+        color: ${getTheme(props).detail.text};
+        font-size: ${getTheme(props).typography.body};
+        font-weight: 500;
+        flex-shrink: 0;
+    `}
 `
 
 const Container = styled(Row)`
     text-align: ${props=> props.textAlign||'left'};
     align-items: center;
-    font-size: ${ props=>props.fontSize}    
-
+    font-size: ${ props=>props.fontSize};
+    ${props => props.$modern && css`
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        flex-direction: ${props.$stacked ? 'column' : 'row'};
+        align-items: ${props.$stacked ? 'stretch' : 'center'};
+    `}
 `
 
 const EditField = ( props) => {
 
     const {name,timeout, label,type,disabled=false, maxLength, value: valueProp, onChange,onTimeout,validate,checkInput,align='left',
-            labelPosition='after',labelWidth, innerMargin='0.4vw', unit, noLog, autoFocus, mask
+            labelPosition='after',labelWidth, innerMargin='0.4vw', unit, noLog, autoFocus, mask, modern=false, stacked=false, inputWidth
         } =props
 
     const [errorText,setErrorText] = useState()
     const [focused,setFocused] = useState(false)
     const [value,setValue] = useState(valueProp===undefined?'':valueProp)
-    const childProps = copyPropsExcluding(props,['onTimeout','onValueChange','autoFocus','mask'])
+    const childProps = copyPropsExcluding(props,['onTimeout','onValueChange','autoFocus','mask','modern','stacked','inputWidth'])
     delete childProps.label
     delete childProps.onChange
 
@@ -127,6 +190,34 @@ const EditField = ( props) => {
 
     }
     
+    if (modern) {
+        return (
+            <View $modern>
+                <Container {...childProps} $modern $stacked={stacked}>
+                    {label ? <Label $modern labelPosition={labelPosition} labelWidth={stacked ? 'auto' : labelWidth} htmlFor={id}>{label}</Label> : null}
+                    <ModernInputWrap $alignEnd={!stacked}>
+                        <Input
+                            id={id}
+                            $modern
+                            $inputWidth={inputWidth || (stacked ? '100%' : '110px')}
+                            type={type}
+                            align={align}
+                            disabled={disabled}
+                            size={maxLength}
+                            autoFocus={autoFocus}
+                            value={mask && !focused && value ? mask(value) : (value ?? '')}
+                            onFocus={() => { setFocused(true) }}
+                            onBlur={(e) => { setFocused(false); onChangeHandler(e.target.value, true) }}
+                            onChange={(e) => { onChangeHandler(e.target.value, false) }}
+                        />
+                        {unit ? <UnitSuffix>{unit}</UnitSuffix> : null}
+                    </ModernInputWrap>
+                </Container>
+                {errorText ? <ErrorText text={errorText} /> : null}
+            </View>
+        )
+    }
+
     return (
         <View>
             <Container {...childProps}> 

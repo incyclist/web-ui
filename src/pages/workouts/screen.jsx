@@ -11,7 +11,7 @@ import { Column, Row } from "../../components/atoms/layout/View"
 import { useKey } from "../../hooks/ui/useKey"
 import { AppThemeProvider } from "../../theme"
 import { scrollbar } from "../../utils/scrollbar"
-import { NavigationBar } from "../../components/molecules/NavigationBar"
+import { AppShell } from "../../components/molecules/AppShell"
 import { WorkoutCard } from "../../components/modules/workout/selection/WorkoutCard"
 import { ScheduledWorkoutCard } from "../../components/modules/workout/selection/ScheduledWorkoutCard"
 import { TILE_WIDTH, TILE_HEIGHT, WorkoutCardSkeleton } from "../../components/modules/workout/selection/base/atoms"
@@ -35,14 +35,12 @@ const ContentArea = styled(Column)`
     min-width: 0;
     user-select: none;
     height: 100%;
-    padding-left: 40px;
-    padding-right: 40px;
+    padding: 8px 28px 0 28px;
     overflow: hidden;
     position: relative;
     box-sizing: border-box;
     @media (max-width: 650px) {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding: 8px 12px 0 12px;
     }
 `
 
@@ -100,8 +98,12 @@ const TitleCell = styled.div`
 const HeaderButtonContent = styled.span`
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
+    gap: 6px;
     flex-shrink: 0;
+    @media (max-width: 520px) {
+        font-size: 12px;
+        gap: 4px;
+    }
 `
 
 const Toolbar = styled.div`
@@ -117,13 +119,13 @@ const Toolbar = styled.div`
 export const WORKOUT_DROP_OVERLAY_TITLE = 'Drop a workout file (ZWO or JSON)'
 
 const CreateWorkoutButton = ({ onClick }) => (
-    <Button id='createWorkout' outline no3D margin='0' onClick={onClick}>
+    <Button id='createWorkout' outline no3D responsive shape='rounded' margin='0' onClick={onClick}>
         <HeaderButtonContent><PlusIcon size={16} />Create Workout</HeaderButtonContent>
     </Button>
 )
 
 const ImportWorkoutButton = ({ onClick }) => (
-    <Button id='importWorkout' outline no3D margin='0' onClick={onClick}>
+    <Button id='importWorkout' outline no3D responsive shape='rounded' margin='0' onClick={onClick}>
         <HeaderButtonContent><ImportIcon />Import Workout</HeaderButtonContent>
     </Button>
 )
@@ -459,40 +461,34 @@ export const WorkoutsScreen = ({
     }
 
     return (
-        <MainPage>
-            <AppThemeProvider>
-                <View>
-                    <NavigationBar closePage={closePage} selected='workouts' />
+        <AppShell
+            selected='workouts'
+            title='Workouts'
+            closePage={closePage}
+            actions={
+                <>
+                    <CreateWorkoutButton onClick={onCreateWorkout} />
+                    <ImportWorkoutButton onClick={onImportWorkout} />
+                </>
+            }
+        >
+            <ContentArea width='100%' className='workouts-page'
+                onDragEnterCapture={onContentDragEnterCapture} onDragOverCapture={onContentDragOverCapture}
+                onDragLeaveCapture={onContentDragLeaveCapture} onDropCapture={onContentDropCapture}>
+                <Toolbar className='workouts-toolbar'>
+                    <DisplayTypeSelection selected={displayType} onSelected={onDisplayTypeSelected} />
+                </Toolbar>
 
-                    <ContentArea width='100%' className='workouts-page'
-                        onDragEnterCapture={onContentDragEnterCapture} onDragOverCapture={onContentDragOverCapture}
-                        onDragLeaveCapture={onContentDragLeaveCapture} onDropCapture={onContentDropCapture}>
-                        <HeaderLayout className='workouts-header'>
-                            <HeaderSlot className='workouts-create' $area='create'>
-                                <CreateWorkoutButton onClick={onCreateWorkout} />
-                            </HeaderSlot>
-                            <TitleCell><PageTitle>Workouts</PageTitle></TitleCell>
-                            <HeaderSlot className='workouts-import' $area='import' $end>
-                                <ImportWorkoutButton onClick={onImportWorkout} />
-                            </HeaderSlot>
-                        </HeaderLayout>
+                <ListContainer ref={setListRef} tabIndex={-1} className='workouts-list-scroll'>
+                    {renderContent()}
+                </ListContainer>
 
-                        <Toolbar className='workouts-toolbar'>
-                            <DisplayTypeSelection selected={displayType} onSelected={onDisplayTypeSelected} />
-                        </Toolbar>
-
-                        <ListContainer ref={setListRef} tabIndex={-1} className='workouts-list-scroll'>
-                            {renderContent()}
-                        </ListContainer>
-
-                        {dragActive && dropEnabled ?
-                            <DropOverlay className='workout-drop-overlay' width='100%' height='100%'
-                                multiple filters={WORKOUT_IMPORT_FILTERS} onDrop={onOverlayDrop}
-                                text={<DropOverlayTitle>{WORKOUT_DROP_OVERLAY_TITLE}</DropOverlayTitle>} />
-                            : null}
-                    </ContentArea>
-                </View>
-            </AppThemeProvider>
-        </MainPage>
+                {dragActive && dropEnabled ?
+                    <DropOverlay className='workout-drop-overlay' width='100%' height='100%'
+                        multiple filters={WORKOUT_IMPORT_FILTERS} onDrop={onOverlayDrop}
+                        text={<DropOverlayTitle>{WORKOUT_DROP_OVERLAY_TITLE}</DropOverlayTitle>} />
+                    : null}
+            </ContentArea>
+        </AppShell>
     )
 }
