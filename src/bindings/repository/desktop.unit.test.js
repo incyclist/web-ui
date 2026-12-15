@@ -132,6 +132,19 @@ describe('RepositoryAppBinding', () => {
                 expect(mocks.fs.rename).toHaveBeenCalledWith('/app/activities/db.json.tmp', '/app/activities/db.json')
             })
 
+            test('rename not supported after all: writes in place without logging an error', async () => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.rename.mockResolvedValue(false)
+
+                const ok = await repo.write('db', { a: 1 })
+
+                expect(ok).toBe(true)
+                expect(mocks.fs.writeFile).toHaveBeenLastCalledWith('/app/activities/db.json', '{"a":1}', expect.anything())
+                expect(mocks.fs.unlink).toHaveBeenCalledWith('/app/activities/db.json.tmp')
+                expect(mocks.logEvent).not.toHaveBeenCalled()
+            })
+
             test('a disk that is full: the target is not touched, the temporary file is removed and it is not logged as error', async () => {
                 binding = new RepositoryAppBinding()
                 const repo = await binding.create('activities')
