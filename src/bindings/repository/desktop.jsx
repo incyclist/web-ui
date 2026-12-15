@@ -5,6 +5,8 @@ import { usePath,fs, AppInfoBinding } from '..';
 
 const isValidPath = (path) => typeof path === 'string' && path.length > 0
 
+const isStorageFullError = (err) => /ENOSPC|no space left/i.test(err?.message ?? '')
+
 export class RepositoryAppBinding  { // implements extends AbstractJsonRepositoryBinding
     static _instance; 
     
@@ -116,6 +118,8 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
             repoDir, 
             read: async (resource)=>{ return await this.read(name,resource)},
             write: async (resource,data)=>{ return await this.write(name,resource,data)},
+            /** true if the last write failed because the storage is full */
+            isStorageFull: ()=> this.repositories[name]?.storageFull===true,
             delete:  async (resource)=>{ return await this.delete(name,resource)},
             list: async()=>{ return await this.list(name)}
         }
@@ -211,11 +215,18 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
             const bytes = str.length
             let tryNo = 0,writeOK=false, written
             let bytesWritten;
+
+            // If the app can rename files, the data is written to a temporary file first and renamed over the target
+            // afterwards. A write that fails half way (e.g. disk full) then leaves the previous content of the target
+            // untouched, instead of a truncated file
+            const useTemp = fs.canRename?.()===true
+            const target = useTemp ? `${fileName}.tmp` : fileName
+            const removeTemp = async () => { if (useTemp) await fs.unlink(target).catch( () => { /* nothing to clean up */ }) }
             
             try {                
                 while (tryNo<3 && !writeOK) {
-                    await fs.writeFile(fileName, str, {encoding:'utf8',flag:'w'})
-                    written = await fs.readFile(fileName,  {encoding:'utf8',flag:'r'})
+                    await fs.writeFile(target, str, {encoding:'utf8',flag:'w'})
+                    written = await fs.readFile(target,  {encoding:'utf8',flag:'r'})
                     bytesWritten = written.length
 
                     writeOK =  (bytesWritten===bytes) 
@@ -226,18 +237,31 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
                 if (!writeOK) {
                     const logInfo = {repo:repoName, resource:resourceName,bytes,bytesWritten}
                     this.logger.logEvent({message:'warning', fn:'write', ...logInfo, error:'could not write all bytes'})
+                    await removeTemp()
                     done(false)
                     return
                 }
 
                 JSON.parse(written)
+                if (useTemp)
+                    await fs.rename(target, fileName)
+                repo.storageFull = false
                 done(true)
             }
             catch (err) {
+                await removeTemp()
+
                 const logInfo = {repo:repoName, resource:resourceName,bytes,bytesWritten}
                 if ( bytes<100) logInfo.data = str
 
-                this.logger.logEvent({message:'error', fn:'write', ...logInfo, error:err.message, stack:err.stack})
+                if (isStorageFullError(err)) {
+                    // not a malfunction of the app: the user has to free up space. Reported to the caller (see isStorageFull())
+                    repo.storageFull = true
+                    this.logger.logEvent({message:'write failed', ...logInfo, reason:'storage full', error:err.message})
+                }
+                else {
+                    this.logger.logEvent({message:'error', fn:'write', ...logInfo, error:err.message, stack:err.stack})
+                }
                 done(false)
             }
 

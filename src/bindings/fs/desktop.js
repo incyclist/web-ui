@@ -36,6 +36,15 @@ export class AppBinding {
 
     }
 
+    /** Needs the 'fileSystem.rename' capability of the desktop app, older installers do not provide it */
+    canRename() {
+        return hasFeature('fileSystem.rename');
+    }
+
+    async rename(from, to) {
+        return await api.fs.rename(from, to);
+    }
+
     existsSync(path) {
         return api.fs.existsSync(path);
     }
