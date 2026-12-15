@@ -42,6 +42,8 @@ export class AppBinding {
     }
 
     async rename(from, to) {
+        if (!this.canRename())
+            throw new Error('rename not supported by this version of the desktop app');
         return await api.fs.rename(from, to);
     }
 

@@ -243,8 +243,8 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
                 }
 
                 JSON.parse(written)
-                if (useTemp)
-                    await fs.rename(target, fileName)
+                if (useTemp && !(await fs.rename(target, fileName)))
+                    throw new Error('rename not supported')
                 repo.storageFull = false
                 done(true)
             }

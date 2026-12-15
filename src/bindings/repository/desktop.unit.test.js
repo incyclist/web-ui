@@ -49,7 +49,7 @@ describe('RepositoryAppBinding', () => {
         mocks.fs.writeFile.mockImplementation(async (_file, str) => { written = str })
         mocks.fs.readFile.mockImplementation(async () => written)
         mocks.fs.canRename.mockReturnValue(false)
-        mocks.fs.rename.mockResolvedValue(undefined)
+        mocks.fs.rename.mockResolvedValue(true)
         mocks.fs.unlink.mockResolvedValue(undefined)
     })
 

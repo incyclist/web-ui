@@ -86,8 +86,12 @@ export default class FileSystem {
         return this.bindingStr==='features' && binding?.canRename?.()===true
     }
 
+    /** @returns false if the app does not support renaming (callers should check canRename() first), true otherwise */
     async rename(from,to) {
-        return await this.getBinding().rename(from,to)
+        if (!this.canRename())
+            return false
+        await this.getBinding().rename(from,to)
+        return true
     }
 
     async deleteFile(path) {
