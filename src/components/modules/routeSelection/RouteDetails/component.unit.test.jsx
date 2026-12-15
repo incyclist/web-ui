@@ -362,3 +362,21 @@ describe('RouteDetails - workout attachment', () => {
         expect(screen.queryByRole('button', { name: 'Add Workout' })).not.toBeInTheDocument()
     })
 })
+
+describe('RouteDetails - Convert', () => {
+
+    const aviRoute = {
+        ...baseRoute,
+        description: { ...baseRoute.description, hasVideo: true, isLocal: true, videoFormat: 'avi', videoUrl: 'video:///K:/route.avi' },
+    }
+
+    test('is offered for a local AVI video', () => {
+        renderDialog({ route: aviRoute, convertSupported: true })
+        expect(screen.getByRole('button', { name: 'Convert' })).toBeInTheDocument()
+    })
+
+    test('is not offered if the video file is missing', () => {
+        renderDialog({ route: aviRoute, convertSupported: true, videoMissing: true })
+        expect(screen.queryByRole('button', { name: 'Convert' })).not.toBeInTheDocument()
+    })
+})

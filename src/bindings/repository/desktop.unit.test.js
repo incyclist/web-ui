@@ -5,7 +5,7 @@ const { mocks } = vi.hoisted(() => ({
         appInfo: { appDir: '/app' },
         settings: {},
         join: vi.fn(),
-        fs: { ensureDir: vi.fn(), readdir: vi.fn(), readFile: vi.fn(), writeFile: vi.fn() },
+        fs: { ensureDir: vi.fn(), readdir: vi.fn(), readFile: vi.fn(), writeFile: vi.fn(), canRename: vi.fn(), rename: vi.fn(), unlink: vi.fn() },
         logEvent: vi.fn(),
     },
 }))
@@ -48,6 +48,9 @@ describe('RepositoryAppBinding', () => {
         mocks.fs.ensureDir.mockResolvedValue(true)
         mocks.fs.writeFile.mockImplementation(async (_file, str) => { written = str })
         mocks.fs.readFile.mockImplementation(async () => written)
+        mocks.fs.canRename.mockReturnValue(false)
+        mocks.fs.rename.mockResolvedValue(true)
+        mocks.fs.unlink.mockResolvedValue(undefined)
     })
 
     describe('write', () => {
@@ -112,6 +115,75 @@ describe('RepositoryAppBinding', () => {
             await repo.write('db', { a: 1 })
 
             expect(mocks.fs.writeFile).toHaveBeenCalledWith('/custom/dir/db.json', '{"a":1}', expect.anything())
+        })
+
+        describe('if the app can rename files', () => {
+
+            beforeEach(() => { mocks.fs.canRename.mockReturnValue(true) })
+
+            test('writes to a temporary file and renames it over the target', async () => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+
+                const ok = await repo.write('db', { a: 1 })
+
+                expect(ok).toBe(true)
+                expect(mocks.fs.writeFile).toHaveBeenCalledWith('/app/activities/db.json.tmp', '{"a":1}', expect.anything())
+                expect(mocks.fs.rename).toHaveBeenCalledWith('/app/activities/db.json.tmp', '/app/activities/db.json')
+            })
+
+            test('rename not supported after all: writes in place without logging an error', async () => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.rename.mockResolvedValue(false)
+
+                const ok = await repo.write('db', { a: 1 })
+
+                expect(ok).toBe(true)
+                expect(mocks.fs.writeFile).toHaveBeenLastCalledWith('/app/activities/db.json', '{"a":1}', expect.anything())
+                expect(mocks.fs.unlink).toHaveBeenCalledWith('/app/activities/db.json.tmp')
+                expect(mocks.logEvent).not.toHaveBeenCalled()
+            })
+
+            test('a disk that is full: the target is not touched, the temporary file is removed and it is not logged as error', async () => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.writeFile.mockRejectedValue(new Error('ENOSPC: no space left on device, write'))
+
+                const ok = await repo.write('db', { a: 1 })
+
+                expect(ok).toBe(false)
+                expect(repo.isStorageFull()).toBe(true)
+                expect(mocks.fs.rename).not.toHaveBeenCalled()
+                expect(mocks.fs.writeFile).not.toHaveBeenCalledWith('/app/activities/db.json', expect.anything(), expect.anything())
+                expect(mocks.fs.unlink).toHaveBeenCalledWith('/app/activities/db.json.tmp')
+                expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'write failed', reason: 'storage full' }))
+                expect(mocks.logEvent).not.toHaveBeenCalledWith(expect.objectContaining({ message: 'error' }))
+            })
+
+            test('a later successful write clears the storage full state', async () => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.writeFile.mockRejectedValueOnce(new Error('ENOSPC: no space left on device, write'))
+                await repo.write('db', { a: 1 })
+
+                const ok = await repo.write('db', { a: 1 })
+
+                expect(ok).toBe(true)
+                expect(repo.isStorageFull()).toBe(false)
+            })
+
+            test('other failures are still logged as error', async () => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted'))
+
+                const ok = await repo.write('db', { a: 1 })
+
+                expect(ok).toBe(false)
+                expect(repo.isStorageFull()).toBe(false)
+                expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'error', fn: 'write' }))
+            })
         })
 
         test('does not write if the path binding fails to join', async () => {

@@ -61,6 +61,23 @@ const DonationRow = styled(Row)`
     margin-bottom: 1vh;
 `
 
+// the same slot as the donation line (which is not shown as long as the ride is not saved)
+const SaveErrorRow = styled(DonationRow)`
+    opacity: 1;
+    font-size: 1.6vh;
+    font-weight: bold;
+    color: ${props => props.theme?.dialogContent?.error || '#c0392b'};
+`
+
+const SAVE_ERROR_TEXT = {
+    'storage-full': 'Your ride is not saved yet: the disk is full. Free up space and click Save again.',
+    'failed': 'Your ride could not be saved. Please click Save to try again.',
+}
+
+export const SaveErrorLine = ({ saveError }) => (
+    <SaveErrorRow role='alert' className='save-error'>{SAVE_ERROR_TEXT[saveError] ?? SAVE_ERROR_TEXT.failed}</SaveErrorRow>
+)
+
 export const DonationLine = ({ donation, onDonateClicked, onDonateHidden }) => {
     const links = donation?.links ?? []
     return (
@@ -82,7 +99,7 @@ export const DonationLine = ({ donation, onDonateClicked, onDonateHidden }) => {
 }
 
 export const ActivitySummaryView = ( {activity,position,preview, units, xScale,
-                                  showMap,showSave,showNew=true,showContinue=true,showExit=true,showDelete:showDeleteProp,
+                                  showMap,showSave,saveError,showNew=true,showContinue=true,showExit=true,showDelete:showDeleteProp,
                                   isSaving=false,showDeleteConfirm=false,
                                   donation,onDonateClicked,onDonateHidden,
                                   onTitleChange, onSave, onNew, onContinue, onExit, onDelete, onDeleteConfirm, onDeleteCancel
@@ -154,7 +171,9 @@ export const ActivitySummaryView = ( {activity,position,preview, units, xScale,
                     </CRow>
 
                     <ErrorBoundary>
-                        {donation
+                        {saveError
+                            ? <SaveErrorLine saveError={saveError} />
+                            : donation
                             ? <DonationLine donation={donation} onDonateClicked={onDonateClicked} onDonateHidden={onDonateHidden} />
                             : <DonationRow aria-hidden='true' />}
                     </ErrorBoundary>

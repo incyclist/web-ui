@@ -80,6 +80,20 @@ export default class FileSystem {
         
     }
     
+    /** true if a file can be replaced by renaming another one over it (needed to write a file in one step) */
+    canRename() {
+        const binding = this.getBinding()
+        return this.bindingStr==='features' && binding?.canRename?.()===true
+    }
+
+    /** @returns false if the app does not support renaming (callers should check canRename() first), true otherwise */
+    async rename(from,to) {
+        if (!this.canRename())
+            return false
+        await this.getBinding().rename(from,to)
+        return true
+    }
+
     async deleteFile(path) {
         return  await this.unlink(path)
     }

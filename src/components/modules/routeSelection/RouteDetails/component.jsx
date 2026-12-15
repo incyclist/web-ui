@@ -441,7 +441,7 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
 
     const showRetryConvert = convertError!==undefined
     const showStopConvert = convertOngoing && (convertProgress!==100 && convertError===undefined )
-    const showConvert = !convertOngoing && convertSupported && hasVideo && isLocal && videoFormat==='avi' && !showStopConvert && !showRetryConvert
+    const showConvert = !convertOngoing && convertSupported && hasVideo && !videoMissing && isLocal && videoFormat==='avi' && !showStopConvert && !showRetryConvert
 
     const showSettings = !showStopConvert && !showStopDownload && !showRetryConvert && !showRetryDownload && !showVideoDir
     const showStart = !showStopConvert && showSettings && (!requiresDownload || isDownloaded)
