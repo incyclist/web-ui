@@ -66,8 +66,8 @@ src/pages/routeList/
   index.jsx           export * from './page'
 ```
 
-The same `page.jsx` + `screen.jsx` + `index.jsx` pattern repeats in `pages/search/`,
-`pages/routes/`, `pages/pairing/`, `pages/workouts/`. If you're adding a new page, start
+The same `page.jsx` + `screen.jsx` + `index.jsx` pattern repeats in `pages/pairing/` and
+`pages/workouts/`. If you're adding a new page, start
 from one of these as a template.
 
 ## The smart/view split
