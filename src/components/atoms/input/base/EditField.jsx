@@ -4,6 +4,7 @@ import { EventLogger } from "gd-eventlog"
 import { Column, Row } from "../../layout/View"
 import { ErrorText } from "../../ErrorText";
 import { copyPropsExcluding } from "../../../../utils/props";
+import { fieldStyle, useRedesignTheme } from "../../../../hooks/theme";
 
 export const innerMargin = (position,{labelPosition,innerMargin='0.4vw'}) => {
     
@@ -26,6 +27,7 @@ const Input = styled.input`
     text-align: ${props => props.align};
     width:${ props=>props.fontSize};
     height:${ props=>props.fontSize};
+    ${props => props.$rd ? fieldStyle : ''}
 `
 //     margin-left: 1vw
 export const Label = styled.label`
@@ -49,6 +51,7 @@ const EditField = ( props) => {
             labelPosition='after',labelWidth, innerMargin='0.4vw', unit, noLog, autoFocus, mask
         } =props
 
+    const rd = useRedesignTheme()
     const [errorText,setErrorText] = useState()
     const [focused,setFocused] = useState(false)
     const [value,setValue] = useState(valueProp===undefined?'':valueProp)
@@ -132,7 +135,7 @@ const EditField = ( props) => {
             <Container {...childProps}> 
             { (labelPosition ==='before') ? <Label labelPosition={labelPosition} labelWidth={labelWidth} innerMargin={innerMargin} htmlFor={id} >{label}</Label>:null }
     
-            <Input type={type} align={align} disabled={disabled} size={maxLength} autoFocus={autoFocus}
+            <Input $rd={rd} aria-invalid={errorText ? true : undefined} type={type} align={align} disabled={disabled} size={maxLength} autoFocus={autoFocus}
                 // `mask` hides all but the edges of the value while the field is not being edited
                 value={mask && !focused && value ? mask(value) : value} 
                 onFocus={ ()=> { setFocused(true) }}
