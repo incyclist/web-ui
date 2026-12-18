@@ -1,7 +1,7 @@
 import React from "react"
 
-export const AvatarGraphics = ( {
-  shirt='#079FDD' , 
+const AvatarPaths = ( {
+  shirt='#079FDD' ,
   helmOuter='#63728A' , 
   face='#EDDDAB', 
   shirtCuff='#7F7F7F', 
@@ -47,8 +47,36 @@ export const AvatarGraphics = ( {
   </g>
 )
 
+// A fill colour alone is never readable on every map (light colors vanish on roads, dark ones on forest),
+// so the avatar gets a dark outline with a white halo. The widths are in screen px and independent of the size
+// of the avatar. Both layers are drawn first, the filled paths cover their inner half.
+const HALO_COLOR = '#FFFFFF'
+const OUTLINE_COLOR = '#1A1A1A'
+const OUTLINE_PX = 1.5
+const HALO_PX = 1
+
+const NO_FILL = {
+  shirt:'none', helmOuter:'none', face:'none', shirtCuff:'none', skin:'none', glassesFrame:'none', shirtStripe:'none',
+  helmInner:'none', skinShadow:'none', glassesInner:'none', hair:'none', helmet:'none'
+}
+
+const OutlineLayer = ( {color,width} ) => (
+  <g fill='none' stroke={color} strokeWidth={width} strokeLinejoin='round' className='avatar_outline'>
+    <AvatarPaths {...NO_FILL} />
+  </g>
+)
+
+export const AvatarGraphics = ( props ) => (
+  <g>
+    <style>{'.avatar_outline path, .avatar_outline polygon { vector-effect: non-scaling-stroke; }'}</style>
+    <OutlineLayer color={HALO_COLOR} width={(OUTLINE_PX+HALO_PX)*2} />
+    <OutlineLayer color={OUTLINE_COLOR} width={OUTLINE_PX*2} />
+    <AvatarPaths {...props} />
+  </g>
+)
+
 export const Avatar = ( props ) => (
-  <svg viewBox="0 0 2400 3394.29" >
+  <svg viewBox="0 0 2400 3394.29" style={{overflow:'visible'}}>
    <g id="Ebene_x0020_1">
     <metadata id="CorelCorpID_0Corel-Layer"/>
     <AvatarGraphics {...props} />
