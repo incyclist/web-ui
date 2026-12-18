@@ -201,7 +201,7 @@ export const ActivitySummaryView = ( {activity,position,preview, units, xScale,
                 <MessageBox
                     title='Delete Ride'
                     text='This will permanently delete this ride. Are you sure?'
-                    defaultButton='No'
+                    defaultButton='No' destructive
                     center
                     onYes={onDeleteConfirm}
                     onNo={onDeleteCancel}

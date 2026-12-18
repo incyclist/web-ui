@@ -89,7 +89,7 @@ export const WorkoutDetailsDialogView = ({
             </Dialog>
 
             {state.confirmDelete ?
-                <MessageBox title='Delete Workout' id='DeleteWorkout' defaultButton='No'
+                <MessageBox title='Delete Workout' id='DeleteWorkout' defaultButton='No' destructive
                     text='This will permanently delete this workout. Are you sure?'
                     onYes={onDeleteYes} onNo={onDeleteNo} />
                 : null}
