@@ -151,10 +151,6 @@ const _default = {
     },
 
 
-    rider: {
-        helmet: 'yellow',
-        shirt: 'yellow'//'#FFD700'
-    },
     url: {
         color: 'blue'
     },
@@ -275,10 +271,6 @@ export const newUITheme = {
         }
     },
 
-    rider: {
-        helmet: '#E78200',
-        shirt: 'white'//'#FFD700'
-    },
     url: {
         color: 'cyan'
     },
