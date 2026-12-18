@@ -31,6 +31,14 @@ export default class DownloadManager {
         }
     }
 
+    /**
+     * Whether a download is written to a temporary file that replaces the target when it is complete.
+     * The UI can run against an older desktop app, which writes to the target directly.
+     */
+    hasPartFile() {
+        return isElectron() && hasFeature('download.partfile')
+    }
+
     isDownloadSupported() {
         return ( (isElectron() && hasFeature('downloadManager')) || isReactNative()) 
     }
