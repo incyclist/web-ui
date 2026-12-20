@@ -202,6 +202,37 @@ describe('RepositoryAppBinding', () => {
                 expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'write failed', reason: 'access denied' }))
             })
 
+        test.each([
+            ['outside of the app folder', '/app', '/home/user/videos'],
+            ['only sharing the start of the name of the app folder', '/app', '/app-backup/routes'],
+        ])('access denied in a folder %s: logged, but the user is not warned', async (_name, appDir, dir) => {
+            mocks.appInfo = { appDir }
+            mocks.settings['repo.videos'] = dir
+            binding = new RepositoryAppBinding()
+            const repo = await binding.create('videos')
+            mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted, open'))
+
+            expect(await repo.write('db', { a: 1 })).toBe(false)
+
+            expect(getSaveFailure()).toBeNull()
+            expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'write failed', reason: 'access denied' }))
+        })
+
+        test.each([
+            ['the app folder itself', '/app', '/app'],
+            ['a Windows path in different case and with other separators', 'C:\\Users\\a\\Incyclist', 'c:/users/a/incyclist/routes'],
+        ])('access denied in %s: the user is warned', async (_name, appDir, dir) => {
+            mocks.appInfo = { appDir }
+            mocks.settings['repo.routes'] = dir
+            binding = new RepositoryAppBinding()
+            const repo = await binding.create('routes')
+            mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted, open'))
+
+            await repo.write('db', { a: 1 })
+
+            expect(getSaveFailure()).toEqual({ folder: dir })
+        })
+
         test('does not write if the path binding fails to join', async () => {
             binding = new RepositoryAppBinding()
             const repo = await binding.create('activities')

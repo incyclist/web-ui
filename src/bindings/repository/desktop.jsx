@@ -10,6 +10,15 @@ const isStorageFullError = (err) => /ENOSPC|no space left/i.test(err?.message ??
 
 const isAccessDeniedError = (err) => /EPERM|EACCES/.test(err?.message ?? '')
 
+// Windows paths are not case sensitive and can use both separators
+const normalizeDir = (dir) => {
+    const isWindowsPath = /^[a-z]:|\\/i.test(dir)
+    const unified = dir.replaceAll('\\', '/').replace(/\/$/, '')
+    return isWindowsPath ? unified.toLowerCase() : unified
+}
+
+const isSameOrChildDir = (dir, parent) => `${normalizeDir(dir)}/`.startsWith(`${normalizeDir(parent)}/`)
+
 export class RepositoryAppBinding  { // implements extends AbstractJsonRepositoryBinding
     static _instance; 
     
@@ -114,7 +123,10 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
 
     // the computer does not allow the app to write: not a malfunction of the app, the user has to solve it
     onAccessDenied(repo, logInfo, err) {
-        reportSaveFailure(repo.repoDir)
+        // the user is only warned about the data folder of the app, not about folders which were configured elsewhere
+        const appDir = this.getBaseDir()
+        if (isValidPath(appDir) && isSameOrChildDir(repo.repoDir, appDir))
+            reportSaveFailure(repo.repoDir)
 
         // every further write to the repository fails as well, one warning is enough
         if (this.accessDeniedLogged[repo.name])
