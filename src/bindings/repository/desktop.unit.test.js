@@ -30,6 +30,7 @@ vi.mock('..', () => ({
 }))
 
 import { RepositoryAppBinding } from './desktop'
+import { getSaveFailure, resetSaveFailure } from '../../utils/saveFailure'
 
 describe('RepositoryAppBinding', () => {
 
@@ -41,6 +42,7 @@ describe('RepositoryAppBinding', () => {
 
     beforeEach(() => {
         vi.clearAllMocks()
+        resetSaveFailure()
         mocks.appInfo = { appDir: '/app' }
         mocks.settings = {}
         mocks.join.mockImplementation(strictJoin)
@@ -176,7 +178,7 @@ describe('RepositoryAppBinding', () => {
             test('other failures are still logged as error', async () => {
                 binding = new RepositoryAppBinding()
                 const repo = await binding.create('activities')
-                mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted'))
+                mocks.fs.writeFile.mockRejectedValue(new Error('UNKNOWN: unknown error, open'))
 
                 const ok = await repo.write('db', { a: 1 })
 
@@ -184,6 +186,51 @@ describe('RepositoryAppBinding', () => {
                 expect(repo.isStorageFull()).toBe(false)
                 expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'error', fn: 'write' }))
             })
+        })
+
+        test.each(['EPERM: operation not permitted, open', 'EACCES: permission denied, open'])(
+            '"%s": reported for the user warning and logged once as warning, not as error', async (error) => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.writeFile.mockRejectedValue(new Error(error))
+
+                expect(await repo.write('db', { a: 1 })).toBe(false)
+                expect(await repo.write('db', { a: 2 })).toBe(false)
+
+                expect(getSaveFailure()).toEqual({ folder: '/app/activities' })
+                expect(mocks.logEvent).toHaveBeenCalledTimes(1)
+                expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'write failed', reason: 'access denied' }))
+            })
+
+        test.each([
+            ['outside of the app folder', '/app', '/home/user/videos'],
+            ['only sharing the start of the name of the app folder', '/app', '/app-backup/routes'],
+        ])('access denied in a folder %s: logged, but the user is not warned', async (_name, appDir, dir) => {
+            mocks.appInfo = { appDir }
+            mocks.settings['repo.videos'] = dir
+            binding = new RepositoryAppBinding()
+            const repo = await binding.create('videos')
+            mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted, open'))
+
+            expect(await repo.write('db', { a: 1 })).toBe(false)
+
+            expect(getSaveFailure()).toBeNull()
+            expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'write failed', reason: 'access denied' }))
+        })
+
+        test.each([
+            ['the app folder itself', '/app', '/app'],
+            ['a Windows path in different case and with other separators', 'C:\\Users\\a\\Incyclist', 'c:/users/a/incyclist/routes'],
+        ])('access denied in %s: the user is warned', async (_name, appDir, dir) => {
+            mocks.appInfo = { appDir }
+            mocks.settings['repo.routes'] = dir
+            binding = new RepositoryAppBinding()
+            const repo = await binding.create('routes')
+            mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted, open'))
+
+            await repo.write('db', { a: 1 })
+
+            expect(getSaveFailure()).toEqual({ folder: dir })
         })
 
         test('does not write if the path binding fails to join', async () => {
@@ -195,6 +242,72 @@ describe('RepositoryAppBinding', () => {
 
             expect(ok).toBe(false)
             expect(mocks.fs.writeFile).not.toHaveBeenCalled()
+        })
+    })
+
+    describe('parallel access to the same file', () => {
+
+        let log
+        const tick = () => new Promise(resolve => setTimeout(resolve, 1))
+
+        beforeEach(() => {
+            log = []
+            const files = {}
+            mocks.fs.writeFile.mockImplementation(async (file, str) => {
+                log.push(`write start ${str}`)
+                await tick()
+                files[file] = str
+                log.push(`write end ${str}`)
+            })
+            mocks.fs.readFile.mockImplementation(async (file) => files[file])
+        })
+
+        const createRepo = () => new RepositoryAppBinding().create('routes')
+
+        test('writes run one after the other, in call order', async () => {
+            const repo = await createRepo()
+
+            const results = await Promise.all([repo.write('db', { v: 1 }), repo.write('db', { v: 2 }), repo.write('db', { v: 3 })])
+
+            expect(results).toEqual([true, true, true])
+            expect(log).toEqual([1, 2, 3].flatMap(v => [`write start {"v":${v}}`, `write end {"v":${v}}`]))
+        })
+
+        test('a read waits for the writes called before it', async () => {
+            const repo = await createRepo()
+
+            const writes = [repo.write('db', { v: 1 }), repo.write('db', { v: 2 })]
+            const data = await repo.read('db')
+
+            expect(data).toEqual({ v: 2 })
+            await Promise.all(writes)
+        })
+
+        test('a delete waits for the writes called before it', async () => {
+            const repo = await createRepo()
+
+            const write = repo.write('db', { v: 1 })
+            const deleted = repo.delete('db') // the app has no unlink here: an empty record is written
+            await Promise.all([write, deleted])
+
+            expect(log).toEqual(['write start {"v":1}', 'write end {"v":1}', 'write start {}', 'write end {}'])
+        })
+
+        test('a failed write does not block the following ones', async () => {
+            const repo = await createRepo()
+            mocks.fs.writeFile.mockRejectedValueOnce(new Error('boom'))
+
+            const results = await Promise.all([repo.write('db', { v: 1 }), repo.write('db', { v: 2 })])
+
+            expect(results).toEqual([false, true])
+        })
+
+        test('different files are written independently', async () => {
+            const repo = await createRepo()
+
+            await Promise.all([repo.write('a', { v: 1 }), repo.write('b', { v: 2 })])
+
+            expect(log.slice(0, 2)).toEqual(['write start {"v":1}', 'write start {"v":2}'])
         })
     })
 

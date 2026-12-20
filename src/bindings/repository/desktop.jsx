@@ -2,10 +2,22 @@ import { useUserSettings } from 'incyclist-services';
 import {EventLogger} from 'gd-eventlog'
 import { api, hasFeature } from '../../utils/electron/integration';
 import { usePath,fs, AppInfoBinding } from '..';
+import { reportSaveFailure } from '../../utils/saveFailure';
 
 const isValidPath = (path) => typeof path === 'string' && path.length > 0
 
 const isStorageFullError = (err) => /ENOSPC|no space left/i.test(err?.message ?? '')
+
+const isAccessDeniedError = (err) => /EPERM|EACCES/.test(err?.message ?? '')
+
+// Windows paths are not case sensitive and can use both separators
+const normalizeDir = (dir) => {
+    const isWindowsPath = /^[a-z]:|\\/i.test(dir)
+    const unified = dir.replaceAll('\\', '/').replace(/\/$/, '')
+    return isWindowsPath ? unified.toLowerCase() : unified
+}
+
+const isSameOrChildDir = (dir, parent) => `${normalizeDir(dir)}/`.startsWith(`${normalizeDir(parent)}/`)
 
 export class RepositoryAppBinding  { // implements extends AbstractJsonRepositoryBinding
     static _instance; 
@@ -22,6 +34,8 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
         this.baseDir = AppInfoBinding.getInstance().getAppInfo()?.appDir;
         this.repositories = {}
         this.pathErrorLogged = {}
+        this.accessDeniedLogged = {}
+        this.queues = new Map()
         this.logger  = new EventLogger('Repository')
     }
 
@@ -107,6 +121,20 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
         })
     }
 
+    // the computer does not allow the app to write: not a malfunction of the app, the user has to solve it
+    onAccessDenied(repo, logInfo, err) {
+        // the user is only warned about the data folder of the app, not about folders which were configured elsewhere
+        const appDir = this.getBaseDir()
+        if (isValidPath(appDir) && isSameOrChildDir(repo.repoDir, appDir))
+            reportSaveFailure(repo.repoDir)
+
+        // every further write to the repository fails as well, one warning is enough
+        if (this.accessDeniedLogged[repo.name])
+            return
+        this.accessDeniedLogged[repo.name] = true
+        this.logger.logEvent({message:'write failed', ...logInfo, reason:'access denied', error:err.message})
+    }
+
     async create(name) {
 
         const repoDir = this.getPath(name)
@@ -151,7 +179,30 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
         return true;
     }
 
+    /**
+     * Runs the operations on one file one after the other, in the order in which they were called. 
+     * The operation is queued synchronously, so that parallel callers cannot overtake each other
+     */
+    enqueue(repoName, resourceName, operation) {
+        const key = `${repoName}/${resourceName}`
+        const previous = this.queues.get(key) ?? Promise.resolve()
+        const result = previous.then(operation)
+
+        // a failed operation must not block the following ones
+        const tail = result.catch(() => { /* reported to the caller of this operation */ }).then(() => {
+            if (this.queues.get(key) === tail)
+                this.queues.delete(key)
+        })
+        this.queues.set(key, tail)
+
+        return result
+    }
+
     async read(repoName,resourceName){
+        return this.enqueue(repoName, resourceName, () => this.readFile(repoName, resourceName))
+    }
+
+    async readFile(repoName,resourceName){
 
         const repo= await this.get(repoName)
         const fileName = await this.getFileName(repo, resourceName)
@@ -159,8 +210,6 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
             this.logPathError(repoName, resourceName, 'read')
             return null
         }
-
-        await this.waitForPrevWriteToFinish(repo);
 
         try {
             const str = await fs.readFile(fileName,  {encoding:'utf8',flag:'r'})
@@ -173,6 +222,10 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
     }
 
     async delete(repoName,resourceName){
+        return this.enqueue(repoName, resourceName, () => this.deleteFile(repoName, resourceName))
+    }
+
+    async deleteFile(repoName,resourceName){
 
         try {
             if (hasFeature('fileSystem.unlink')) {
@@ -188,7 +241,8 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
             // not yet implemented in App
             // workaround: write empty file
 
-            return await this.write(repoName,resourceName,{})
+            // already queued: writing through write() would wait for this delete
+            return await this.writeFile(repoName,resourceName,{})
         }
         catch(err) {
             if (err.message?.startsWith('ENOENT'))
@@ -201,9 +255,12 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
         if (data===undefined)
             return;
 
-        const repo= await this.get(repoName)
-        await this.waitForPrevWriteToFinish(repo);
+        return this.enqueue(repoName, resourceName, () => this.writeFile(repoName, resourceName, data))
+    }
 
+    async writeFile(repoName,resourceName,data){
+
+        const repo= await this.get(repoName)
         const fileName = await this.getFileName(repo, resourceName)
         if (!fileName) {
             this.logPathError(repoName, resourceName, 'write')
@@ -265,6 +322,9 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
                     repo.storageFull = true
                     this.logger.logEvent({message:'write failed', ...logInfo, reason:'storage full', error:err.message})
                 }
+                else if (isAccessDeniedError(err)) {
+                    this.onAccessDenied(repo, logInfo, err)
+                }
                 else {
                     this.logger.logEvent({message:'error', fn:'write', ...logInfo, error:err.message, stack:err.stack})
                 }
@@ -274,27 +334,14 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
         })
 
 
-        repo.writeState = {promise}       
         try {
-            const success = await promise
-            delete repo.writeState
-            return success        
+            return await promise
         }
         catch(err) {
-            delete repo.writeState
             this.logger.logEvent({message:'error', fn:'write',  error:err.message, stack:err.stack})
             return false
         }
 
-    }
-
-    async waitForPrevWriteToFinish(repo) {
-        if (repo.writeState) {
-            try {
-                await repo.writeState.promise;
-            }
-            catch { }
-        }
     }
 
 }

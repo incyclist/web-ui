@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getScheduledWorkoutPromptPageService } from 'incyclist-services'
 import { EventLogger } from 'gd-eventlog'
+import { isSaveWarningPending, subscribeSaveFailure } from '../../utils/saveFailure'
 
 const DIALOG_CLOSED = 'incyclist-dialog-closed'
 
 /**
  * Holds the "workout scheduled today" prompt for a host page.
+ *
+ * A pending warning that data cannot be saved has priority: the prompt waits until it was closed.
  *
  * The prompt service decides whether a prompt is due (incl. the once-per-session guard). This hook
  * only asks it when no other dialog is open. If one is open, it waits until a dialog was closed
@@ -32,7 +35,20 @@ export const useScheduledWorkoutPrompt = (enabled = true) => {
             checkAndShow()
         }
 
+        let unsubscribeWarning
+
+        const onWarningChanged = () => {
+            if (isSaveWarningPending()) return
+            unsubscribeWarning()
+            unsubscribeWarning = undefined
+            checkAndShow()
+        }
+
         const checkAndShow = () => {
+            if (isSaveWarningPending()) {
+                unsubscribeWarning ??= subscribeSaveFailure(onWarningChanged)
+                return
+            }
             if (window.activeDialog) {
                 if (!waiting) {
                     waiting = true
@@ -52,6 +68,7 @@ export const useScheduledWorkoutPrompt = (enabled = true) => {
         return () => {
             service.off('scheduled', checkAndShow)
             window.removeEventListener(DIALOG_CLOSED, onDialogClosed)
+            unsubscribeWarning?.()
         }
     }, [enabled])
 
