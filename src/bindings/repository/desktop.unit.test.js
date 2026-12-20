@@ -198,6 +198,72 @@ describe('RepositoryAppBinding', () => {
         })
     })
 
+    describe('parallel access to the same file', () => {
+
+        let log
+        const tick = () => new Promise(resolve => setTimeout(resolve, 1))
+
+        beforeEach(() => {
+            log = []
+            const files = {}
+            mocks.fs.writeFile.mockImplementation(async (file, str) => {
+                log.push(`write start ${str}`)
+                await tick()
+                files[file] = str
+                log.push(`write end ${str}`)
+            })
+            mocks.fs.readFile.mockImplementation(async (file) => files[file])
+        })
+
+        const createRepo = () => new RepositoryAppBinding().create('routes')
+
+        test('writes run one after the other, in call order', async () => {
+            const repo = await createRepo()
+
+            const results = await Promise.all([repo.write('db', { v: 1 }), repo.write('db', { v: 2 }), repo.write('db', { v: 3 })])
+
+            expect(results).toEqual([true, true, true])
+            expect(log).toEqual([1, 2, 3].flatMap(v => [`write start {"v":${v}}`, `write end {"v":${v}}`]))
+        })
+
+        test('a read waits for the writes called before it', async () => {
+            const repo = await createRepo()
+
+            const writes = [repo.write('db', { v: 1 }), repo.write('db', { v: 2 })]
+            const data = await repo.read('db')
+
+            expect(data).toEqual({ v: 2 })
+            await Promise.all(writes)
+        })
+
+        test('a delete waits for the writes called before it', async () => {
+            const repo = await createRepo()
+
+            const write = repo.write('db', { v: 1 })
+            const deleted = repo.delete('db') // the app has no unlink here: an empty record is written
+            await Promise.all([write, deleted])
+
+            expect(log).toEqual(['write start {"v":1}', 'write end {"v":1}', 'write start {}', 'write end {}'])
+        })
+
+        test('a failed write does not block the following ones', async () => {
+            const repo = await createRepo()
+            mocks.fs.writeFile.mockRejectedValueOnce(new Error('boom'))
+
+            const results = await Promise.all([repo.write('db', { v: 1 }), repo.write('db', { v: 2 })])
+
+            expect(results).toEqual([false, true])
+        })
+
+        test('different files are written independently', async () => {
+            const repo = await createRepo()
+
+            await Promise.all([repo.write('a', { v: 1 }), repo.write('b', { v: 2 })])
+
+            expect(log.slice(0, 2)).toEqual(['write start {"v":1}', 'write start {"v":2}'])
+        })
+    })
+
     describe('read', () => {
         test('returns null instead of reading a null path', async () => {
             mocks.appInfo = {}
