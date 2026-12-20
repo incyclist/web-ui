@@ -22,7 +22,8 @@ export class RepositoryMobileBinding  extends RepositoryAppBinding{
     }
 
 
-    async delete(repoName,resourceName){
+    // overrides deleteFile(), not delete(): delete() queues this behind earlier writes to the same file
+    async deleteFile(repoName,resourceName){
         const repo= await this.get(repoName)
         const path = usePath()
         const fileName = path.join(repo.repoDir, `${resourceName}.json`)
