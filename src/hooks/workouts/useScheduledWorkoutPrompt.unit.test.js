@@ -12,6 +12,7 @@ let service
 vi.mock('incyclist-services', () => ({ getScheduledWorkoutPromptPageService: () => service }))
 
 import { useScheduledWorkoutPrompt } from './useScheduledWorkoutPrompt'
+import { reportSaveFailure, dismissSaveWarning, resetSaveFailure } from '../../utils/saveFailure'
 
 const createService = () => {
     const s = new EventEmitter()
@@ -29,6 +30,7 @@ describe('useScheduledWorkoutPrompt', () => {
     beforeEach(() => {
         service = createService()
         delete window.activeDialog
+        resetSaveFailure()
     })
     afterEach(() => { vi.clearAllMocks() })
 
@@ -41,6 +43,17 @@ describe('useScheduledWorkoutPrompt', () => {
     test('no prompt when the service returns null', () => {
         const { result } = renderHook(() => useScheduledWorkoutPrompt())
         expect(result.current.prompt).toBeNull()
+    })
+
+    test('waits until a pending "cannot save" warning was closed', () => {
+        service.show.mockReturnValue(PROPS)
+        reportSaveFailure('/data')
+
+        const { result } = renderHook(() => useScheduledWorkoutPrompt())
+        expect(service.show).not.toHaveBeenCalled()
+
+        act(() => { dismissSaveWarning() })
+        expect(result.current.prompt).toEqual({ title: 'Sweet Spot' })
     })
 
     test('does nothing when disabled', () => {
