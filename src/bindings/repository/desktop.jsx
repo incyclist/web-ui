@@ -2,10 +2,13 @@ import { useUserSettings } from 'incyclist-services';
 import {EventLogger} from 'gd-eventlog'
 import { api, hasFeature } from '../../utils/electron/integration';
 import { usePath,fs, AppInfoBinding } from '..';
+import { reportSaveFailure } from '../../utils/saveFailure';
 
 const isValidPath = (path) => typeof path === 'string' && path.length > 0
 
 const isStorageFullError = (err) => /ENOSPC|no space left/i.test(err?.message ?? '')
+
+const isAccessDeniedError = (err) => /EPERM|EACCES/.test(err?.message ?? '')
 
 export class RepositoryAppBinding  { // implements extends AbstractJsonRepositoryBinding
     static _instance; 
@@ -22,6 +25,7 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
         this.baseDir = AppInfoBinding.getInstance().getAppInfo()?.appDir;
         this.repositories = {}
         this.pathErrorLogged = {}
+        this.accessDeniedLogged = {}
         this.queues = new Map()
         this.logger  = new EventLogger('Repository')
     }
@@ -106,6 +110,17 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
             message:'error', fn, repo:repoName, resource:resourceName, error:'repository path not available',
             baseDirType: typeof this.baseDir, repoDirType: typeof this.repositories[repoName]?.repoDir, settingType
         })
+    }
+
+    // the computer does not allow the app to write: not a malfunction of the app, the user has to solve it
+    onAccessDenied(repo, logInfo, err) {
+        reportSaveFailure(repo.repoDir)
+
+        // every further write to the repository fails as well, one warning is enough
+        if (this.accessDeniedLogged[repo.name])
+            return
+        this.accessDeniedLogged[repo.name] = true
+        this.logger.logEvent({message:'write failed', ...logInfo, reason:'access denied', error:err.message})
     }
 
     async create(name) {
@@ -294,6 +309,9 @@ export class RepositoryAppBinding  { // implements extends AbstractJsonRepositor
                     // not a malfunction of the app: the user has to free up space. Reported to the caller (see isStorageFull())
                     repo.storageFull = true
                     this.logger.logEvent({message:'write failed', ...logInfo, reason:'storage full', error:err.message})
+                }
+                else if (isAccessDeniedError(err)) {
+                    this.onAccessDenied(repo, logInfo, err)
                 }
                 else {
                     this.logger.logEvent({message:'error', fn:'write', ...logInfo, error:err.message, stack:err.stack})

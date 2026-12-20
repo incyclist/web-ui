@@ -30,6 +30,7 @@ vi.mock('..', () => ({
 }))
 
 import { RepositoryAppBinding } from './desktop'
+import { getSaveFailure, resetSaveFailure } from '../../utils/saveFailure'
 
 describe('RepositoryAppBinding', () => {
 
@@ -41,6 +42,7 @@ describe('RepositoryAppBinding', () => {
 
     beforeEach(() => {
         vi.clearAllMocks()
+        resetSaveFailure()
         mocks.appInfo = { appDir: '/app' }
         mocks.settings = {}
         mocks.join.mockImplementation(strictJoin)
@@ -176,7 +178,7 @@ describe('RepositoryAppBinding', () => {
             test('other failures are still logged as error', async () => {
                 binding = new RepositoryAppBinding()
                 const repo = await binding.create('activities')
-                mocks.fs.writeFile.mockRejectedValue(new Error('EPERM: operation not permitted'))
+                mocks.fs.writeFile.mockRejectedValue(new Error('UNKNOWN: unknown error, open'))
 
                 const ok = await repo.write('db', { a: 1 })
 
@@ -185,6 +187,20 @@ describe('RepositoryAppBinding', () => {
                 expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'error', fn: 'write' }))
             })
         })
+
+        test.each(['EPERM: operation not permitted, open', 'EACCES: permission denied, open'])(
+            '"%s": reported for the user warning and logged once as warning, not as error', async (error) => {
+                binding = new RepositoryAppBinding()
+                const repo = await binding.create('activities')
+                mocks.fs.writeFile.mockRejectedValue(new Error(error))
+
+                expect(await repo.write('db', { a: 1 })).toBe(false)
+                expect(await repo.write('db', { a: 2 })).toBe(false)
+
+                expect(getSaveFailure()).toEqual({ folder: '/app/activities' })
+                expect(mocks.logEvent).toHaveBeenCalledTimes(1)
+                expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'write failed', reason: 'access denied' }))
+            })
 
         test('does not write if the path binding fails to join', async () => {
             binding = new RepositoryAppBinding()

@@ -8,6 +8,7 @@ import {AppLoadingPage,ActivitiesPage,RidePage, PairingPage,RouteListPage,ExitPa
 import { UpdateChecker, FirewallUpdateNotice } from './components/modules';
 import { MapsApiLoader,MessageBox,MonitorOnlineStatus,MainPage } from './components/molecules';
 import { NavigationBridge } from './components/modules';
+import { SaveFailureWarning } from './components/modules/SaveFailureWarning';
 import { ErrorBoundary } from './components/atoms';
 import { useInitAppTheme, usePlatformIntegration } from './hooks';
 import NativeUiService from './bindings/native-ui';
@@ -112,6 +113,7 @@ export const App = ()=> {
                 <FirewallUpdateNotice/>
                 <MemoryRouter>
                     <NavigationBridge/>
+                    <SaveFailureWarning/>
                     <Routes>
 
                         <Route path="/rideDeviceOK" element={<RidePage rideOnly={true} />} />
