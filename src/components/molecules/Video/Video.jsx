@@ -9,6 +9,7 @@ import { withLegacyLocalUrlWorkaround } from '../../../utils/legacyVideoUrlWorka
 import {
     clampPlaybackRate, buildElementErrorLog, createPlayFailureTracker, handlePlayFailure, reportUnplayable
 } from './videoDiagnostics';
+import { createFrameGapMonitor } from './frameGapMonitor';
 
 
 export const VideoContainer = styled(Autosize)`
@@ -175,6 +176,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
             // playback speed follows the rider's speed - keep the audio at its natural pitch
             refVideo.current.preservesPitch = true
             refVideo.current.playbackRate = effectiveRate        
+            refInfo.current.tsRateChange = Date.now()
             if (rate>0)
                 startPlay()
             else if (rate===0) 
@@ -242,6 +244,14 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
     const onLoadedMetadata = (e) => {
         if (!refVideo.current)
             refVideo.current = e.target
+        
+        refInfo.current.stopFrameMonitor?.()
+        refInfo.current.stopFrameMonitor = createFrameGapMonitor({ video:refVideo.current, log:logEvent,
+            getContext: ()=>({
+                bufferedAhead: getBufferedTime(),
+                msSinceRateChange: refInfo.current.tsRateChange ? Date.now()-refInfo.current.tsRateChange : undefined
+            })
+        })
         
         refInfo.current.loading = false;
         refInfo.current.loaded = true;
@@ -358,6 +368,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
 
     useUnmountEffect( ()=>{
         refInfo.current.unmounted = true
+        refInfo.current.stopFrameMonitor?.()
         if (observer) {
             observer.stop()
         }
