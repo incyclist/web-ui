@@ -2,9 +2,8 @@ import React from 'react';
 import styled from 'styled-components';
 import {Marker} from 'react-leaflet';
 import L from 'leaflet'
-import * as ReactDOMServer from 'react-dom/server';
 import { getPointAtDistance, useAvatars } from 'incyclist-services';
-import { CoachAvatar, ErrorBoundary, MaleAvatar } from '../../../../atoms';
+import { ErrorBoundary, avatarIconHtml } from '../../../../atoms';
 import {FreeMap} from '../../../../molecules/Maps';
 import { EventLogger } from 'gd-eventlog';
 
@@ -22,9 +21,8 @@ export const AvatarIcon = (props) => {
     if (cached)
         return cached
 
-    const Avatar = props?.type==='coach' ? CoachAvatar : MaleAvatar
     const icon = L.divIcon({
-        html: ReactDOMServer.renderToString(<Avatar {...props}/>),
+        html: avatarIconHtml(props),
         className: "avatar",
         iconSize: [20, 20],
         iconAnchor: [10, 10],

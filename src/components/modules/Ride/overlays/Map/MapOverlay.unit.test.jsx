@@ -9,14 +9,15 @@ describe('AvatarIcon', () => {
 
     test('returns different icons for different avatars', () => {
         expect(AvatarIcon({ shirt:'#ff0000' })).not.toBe(AvatarIcon({ shirt:'#00ff00' }))
-        expect(AvatarIcon({ shirt:'#ff0000' })).not.toBe(AvatarIcon({ shirt:'#ff0000', type:'coach' }))
     })
 
     test('handles a marker without avatar', () => {
         expect(AvatarIcon(undefined)).toBe(AvatarIcon({}))
     })
 
-    test('renders the avatar into the icon', () => {
-        expect(AvatarIcon({ shirt:'#123456' }).options.html).toContain('#123456')
+    test('uses an image instead of an inline drawing', () => {
+        const html = AvatarIcon({ shirt:'#123456' }).options.html
+        expect(html).toContain('<img')
+        expect(html).not.toContain('<svg')
     })
 })

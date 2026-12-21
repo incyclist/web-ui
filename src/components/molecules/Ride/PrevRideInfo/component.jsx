@@ -1,6 +1,6 @@
 import React  from 'react';
 import styled from 'styled-components'
-import { Center, Column, Row, MaleAvatar as Avatar } from '../../../atoms';
+import { Center, Column, Row, AvatarImage } from '../../../atoms';
 
 const PanelArea = styled(Row)`
     width: ${props => props.width || '100%'};
@@ -179,7 +179,7 @@ export const PrevRideInfo = ( { distanceGap, timeGap,title,lap, power,speed,hear
             <PositionArea className='position'>
                 <Center>{position}</Center>
             </PositionArea>
-            <AvatarArea className='avatar'><Center><Avatar {...avatar}/></Center></AvatarArea>
+            <AvatarArea className='avatar'><Center><AvatarImage {...avatar}/></Center></AvatarArea>
             <Middle className='data'>
                 <NameInfo>{name}</NameInfo>
                 <InfoGrid>
