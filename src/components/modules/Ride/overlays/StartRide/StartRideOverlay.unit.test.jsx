@@ -190,6 +190,28 @@ describe('StartRideOverlay', () => {
             expect(screen.queryByText('Start')).toBeNull()
         })
 
+        test('shows the video buffer with a progress bar while the ride waits for it', () => {
+            render(<StartRideOverlay mode='Video' visible startPhase='content' startSlow devices={[]}
+                startContent={{ kind: 'video', label: 'Video', state: 'loading', buffering: { bufferedSeconds: 6.4, targetSeconds: 10, progress: 0.64, slow: false, canSkip: false } }} />)
+
+            expect(screen.getByText('Buffering 6 of 10 s')).not.toBeNull()
+            expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('64')
+            expect(screen.getByText(/Your ride starts automatically/)).not.toBeNull()
+            expect(screen.queryByText('This is taking longer than usual.')).toBeNull()
+            expect(screen.queryByText('Start now')).toBeNull()
+        })
+
+        test('offers Start now and tells that the connection is slow', () => {
+            const onStartNow = vi.fn()
+            render(<StartRideOverlay mode='Video' visible startPhase='content' devices={[]} onStartNow={onStartNow}
+                startContent={{ kind: 'video', label: 'Video', state: 'loading', buffering: { targetSeconds: 10, progress: 0.5, slow: true, canSkip: true } }} />)
+
+            expect(screen.getByText('Buffering ...')).not.toBeNull()
+            expect(screen.getByText(/Your connection is slow/)).not.toBeNull()
+            fireEvent.click(screen.getByText('Start now'))
+            expect(onStartNow).toHaveBeenCalled()
+        })
+
         test('Street View slow offers Start with Map', () => {
             const onStartWithMap = vi.fn()
             render(<StartRideOverlay mode='GPX' startPhase='content' viewState='slow' onStartWithMap={onStartWithMap}

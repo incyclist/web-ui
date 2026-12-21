@@ -25,7 +25,7 @@ export const VideoView = styled.video`
 ` 
 
 export const Video = ( { src, startTime, observer, width, height,muted=true,loop=false,hidden=false, segment,
-                         onPlaybackUpdate, onLoaded, onLoadError, onPlaybackError, onStalled, onWaiting, onEnded } ) => {
+                         onPlaybackUpdate, onLoaded, onLoadError, onPlaybackError, onStalled, onWaiting, onEnded, onBufferUpdate } ) => {
 
     // src already went through resolvePlaybackUrl() (incyclist-services), which can resolve
     // to desktop's custom video: protocol depending on which scheme the route was stored
@@ -226,6 +226,17 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
         }
     }
 
+    // unlike timeupdate, this is also reported while the video is paused, i.e. before the ride starts
+    const reportBuffer = () => {
+        if (typeof onBufferUpdate!=='function' || !refVideo.current)
+            return
+
+        const bufferedTime = getBufferedTime()
+        const {currentTime,duration} = refVideo.current
+        const complete = Number.isFinite(duration) && currentTime+bufferedTime>=duration-1
+        onBufferUpdate(bufferedTime, complete)
+    }
+
     const onLoadedMetadata = (e) => {
         if (!refVideo.current)
             refVideo.current = e.target
@@ -239,6 +250,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
         }
 
         refInfo.current.initObserver.once('ready',()=> {
+            reportBuffer()
             if (onLoaded) {
                 const bufferedTime = getBufferedTime()  
                 onLoaded(bufferedTime)
@@ -379,6 +391,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
                         loop
                         src={resolvedSrc} 
                         onTimeUpdate={onTimeUpdate}
+                        onProgress={reportBuffer}
                         onLoadedMetadata={onLoadedMetadata}
                         onError={onError}
                         onEnded={onEndedHandler}
@@ -394,6 +407,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
                         preload='auto'
                         src={resolvedSrc} 
                         onTimeUpdate={onTimeUpdate}
+                        onProgress={reportBuffer}
                         onLoadedMetadata={onLoadedMetadata}
                         onError={onError}
                         onEnded={onEndedHandler}

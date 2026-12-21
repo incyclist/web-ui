@@ -189,6 +189,23 @@ const RowActions = styled.div`
     }
 `
 
+// spans the status and actions columns below the content row
+const BufferBar = styled.div`
+    grid-column: 2 / -1;
+    height: 4px;
+    margin: 2px 0 4px;
+    background: #666666;
+    border-radius: 2px;
+    overflow: hidden;
+`
+
+// the progress is updated once per second, the transition keeps the bar moving in between
+const BufferFill = styled.div`
+    height: 100%;
+    background: currentColor;
+    transition: width 1s linear;
+`
+
 const Divider = styled.div`
     display: flex;
     align-items: center;
@@ -278,8 +295,18 @@ const PhasedDeviceStatus = ({ device }) => {
     }
 }
 
+export const getBufferingText = ({ bufferedSeconds, targetSeconds }) => {
+    if (bufferedSeconds === undefined)
+        return 'Buffering ...'
+    return `Buffering ${Math.min(targetSeconds, Math.floor(bufferedSeconds))} of ${targetSeconds} s`
+}
+
+const getBufferingHelperText = (buffering) => buffering.slow
+    ? 'Your connection is slow. The ride starts in a moment anyway.'
+    : 'Loading a few seconds ahead so the video runs smoothly. Your ride starts automatically.'
+
 const PhasedContentStatus = ({ content, videoProgress, mapStateText }) => {
-    const { kind, state, progress } = content
+    const { kind, state, progress, buffering } = content
 
     if (state === 'ready')
         return <Success>✓ {kind === 'video' ? 'Started' : 'Loaded'}</Success>
@@ -295,12 +322,12 @@ const PhasedContentStatus = ({ content, videoProgress, mapStateText }) => {
     if (kind === 'video') {
         if (progress)
             text = `Preparing (${getConvertPercent(progress)}%)`
+        else if (buffering)
+            text = getBufferingText(buffering)
         else if (videoProgress?.loaded && videoProgress?.bufferTime > 0)
             text = `Buffering (${Math.round(videoProgress.bufferTime)}s)`
         else if (videoProgress?.loaded)
             text = 'Buffering ...'
-        else
-            text = 'Starting ...'
     }
     else if (kind === 'streetview' && mapStateText)
         text = mapStateText
@@ -319,9 +346,12 @@ export const OverlayStartingPhased = (props) => {
 
     const isConverting = startContent?.kind === 'video' && startContent.progress !== undefined && startContent.state === 'loading'
     const isReconnecting = controls.some(d => d.startState === 'reconnecting')
+    const buffering = startContent?.state === 'loading' ? startContent.buffering : undefined
     let line = null
     if (isReconnecting)
         line = 'No response yet. Reconnecting automatically ...'
+    else if (buffering && startPhase === 'content')
+        line = getBufferingHelperText(buffering)
     else if (startSlow)
         line = 'This is taking longer than usual.'
     else if (isConverting)
@@ -360,6 +390,10 @@ export const OverlayStartingPhased = (props) => {
                 {startContent ? <PhasedRow>
                     <RowLabel title={startContent.label}>{startContent.label}</RowLabel>
                     <RowStatus $wide><PhasedContentStatus content={startContent} videoProgress={videoProgress} mapStateText={contentSlowText} /></RowStatus>
+                    {buffering ? <BufferBar role='progressbar' aria-label='Time until the ride starts'
+                        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(buffering.progress * 100)}>
+                        <BufferFill style={{ width: `${Math.round(buffering.progress * 100)}%` }} />
+                    </BufferBar> : null}
                 </PhasedRow> : null}
                 {sensors.length > 0 ? <Divider role='separator'>Optional</Divider> : null}
                 {sensors.map(renderRow)}
@@ -367,6 +401,7 @@ export const OverlayStartingPhased = (props) => {
             <OverlayButtons>
                 {readyToStart ? <Button margin={'1.2vh 1.1vw'} primary={startPhase === 'ready'} onClick={() => props.onIgnore?.()}>Start </Button> : null}
                 {startContent?.kind === 'streetview' && viewState === 'slow' ? <Button margin={'1.2vh 1.1vw'} onClick={() => props.onStartWithMap?.()}>Start with Map </Button> : null}
+                {startPhase === 'content' && buffering?.canSkip ? <Button margin={'1.2vh 1.1vw'} onClick={() => props.onStartNow?.()}>Start now </Button> : null}
                 <Button margin={'1.2vh 1.1vw'} onClick={() => props.onCancel?.()}>Cancel </Button>
             </OverlayButtons>
         </OverlayView>

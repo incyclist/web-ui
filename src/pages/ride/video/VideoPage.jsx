@@ -22,7 +22,7 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
                                        video, videos, map,upcomingElevation,totalElevation,dbColumns,xScale, yScale,
                                        prevRides,nearbyRides, showShiftingButtons, showDashboard, showWorkout,
                                        screenshotRequested, onScreenshot, onSettings, 
-                                       onStartRetry, onStartIgnore, onStartCancel, onStartRetryDevice, onStartIgnoreDevice, onToggleCyclingMode
+                                       onStartRetry, onStartIgnore, onStartCancel, onStartNow, onStartRetryDevice, onStartIgnoreDevice, onToggleCyclingMode
                                     } ) => { 
 
 
@@ -64,12 +64,13 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
     }
 
 
-    let View = ()=><Center><Loader/></Center>
+    // an element, not a component: a new component type per render would remount the overlay on every update
+    let startView = <Center><Loader/></Center>
 
 
     if (initialized && isStarting) {
-        const childProps = {...startOverlayProps, onRetry:onStartRetry, onIgnore:onStartIgnore, onCancel:onStartCancel, onRetryDevice:onStartRetryDevice, onIgnoreDevice:onStartIgnoreDevice}
-        View = ()=><StartRideOverlay {...childProps} />
+        const childProps = {...startOverlayProps, onRetry:onStartRetry, onIgnore:onStartIgnore, onCancel:onStartCancel, onStartNow, onRetryDevice:onStartRetryDevice, onIgnoreDevice:onStartIgnoreDevice}
+        startView = <StartRideOverlay {...childProps} />
     }
 
     const sideViewProps = { stateKey:'sideViews',persistState:true, fold:'top-right', transparent:false, opacity:opacity}
@@ -78,7 +79,7 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
     
     return <MainArea>            
                 <ErrorBoundary hideOnError>
-                        {!isReady ? <View/> : null}
+                        {!isReady ? startView : null}
 
                         {/* ride view  - in case of a next-video chain, we might have multiple videos (only one is visible)*/}
                         {video?

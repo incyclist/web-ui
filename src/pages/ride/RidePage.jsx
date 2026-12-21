@@ -112,6 +112,10 @@ export const RidePage = ({simulate}) => {
         ride.startWithMapFallback();
     };
 
+    const onStartNow = () => {
+        ride.skipStartBuffer?.();
+    };
+
     const onNewRide = useCallback(async () => {
         // stop listening to state updates (which could trigger re-render)
         try {
@@ -514,6 +518,7 @@ export const RidePage = ({simulate}) => {
             onStartRetry={onStartRetry}
             onStartIgnore={onStartIgnore}
             onStartWithMap={onStartWithMap}
+            onStartNow={onStartNow}
             onStartRetryDevice={onStartRetryDevice}
             onStartIgnoreDevice={onStartIgnoreDevice}
             onSettings={openSettings}
