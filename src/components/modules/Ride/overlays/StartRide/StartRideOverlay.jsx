@@ -103,10 +103,10 @@ const spin = keyframes`
 const Spinner = styled.span`
     display: inline-block;
     box-sizing: border-box;
-    width: 1em;
-    height: 1em;
-    margin-right: 0.4em;
-    border: 2px solid currentColor;
+    width: 0.75em;
+    height: 0.75em;
+    margin-right: 0.35em;
+    border: 1.5px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;
     vertical-align: middle;
