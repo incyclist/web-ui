@@ -302,7 +302,7 @@ export const getBufferingText = ({ bufferedSeconds, targetSeconds }) => {
 }
 
 const getBufferingHelperText = (buffering) => buffering.slow
-    ? 'Your connection is slow. The ride starts in a moment anyway.'
+    ? 'Your connection is too slow for smooth video. The video may stop now and then.'
     : 'Loading a few seconds ahead so the video runs smoothly. Your ride starts automatically.'
 
 const PhasedContentStatus = ({ content, videoProgress, mapStateText }) => {

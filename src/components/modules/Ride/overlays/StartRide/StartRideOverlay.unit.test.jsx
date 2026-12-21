@@ -207,7 +207,7 @@ describe('StartRideOverlay', () => {
                 startContent={{ kind: 'video', label: 'Video', state: 'loading', buffering: { targetSeconds: 10, progress: 0.5, slow: true, canSkip: true } }} />)
 
             expect(screen.getByText('Buffering ...')).not.toBeNull()
-            expect(screen.getByText(/Your connection is slow/)).not.toBeNull()
+            expect(screen.getByText(/Your connection is too slow/)).not.toBeNull()
             fireEvent.click(screen.getByText('Start now'))
             expect(onStartNow).toHaveBeenCalled()
         })
