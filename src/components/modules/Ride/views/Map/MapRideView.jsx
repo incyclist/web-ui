@@ -3,8 +3,7 @@ import React from 'react';
 import styled from 'styled-components';
 import {Marker} from 'react-leaflet';
 import L from 'leaflet'
-import * as ReactDOMServer from 'react-dom/server';
-import {MaleAvatar} from '../../../../atoms/Avatars'
+import {avatarIconHtml} from '../../../../atoms/Avatars'
 import {FreeMap} from '../../../../molecules/Maps';
 import { useAvatars,getBounds } from 'incyclist-services';
 import { EventLogger } from 'gd-eventlog';
@@ -105,7 +104,7 @@ export class MapRideView extends React.Component {
         const {route,options,position,activity, markers,zIndex=1 }= this.props;
        
         const myIcon = (props) => L.divIcon({
-            html: ReactDOMServer.renderToString(<MaleAvatar {...props}/>),
+            html: avatarIconHtml(props),
             className: "avatar",
             iconSize: [20, 20],
             iconAnchor: [10, 10],

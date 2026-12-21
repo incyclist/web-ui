@@ -2,7 +2,7 @@ import React, { createRef } from 'react';
 import 'react-vis/dist/style.css';
 import { XYPlot, XAxis,YAxis,LineSeries,CustomSVGSeries, VerticalBarSeries} from 'react-vis';
 import styled from 'styled-components'
-import {MaleAvatarGraphics, CoachAvatarGraphics} from '../../atoms/Avatars'
+import {getAvatarUrl} from '../../atoms/Avatars'
 import { useAvatars } from 'incyclist-services';
 import { EventLogger } from 'gd-eventlog';
 import { ElevationGraphData,getDistance } from './data';
@@ -250,13 +250,13 @@ export class Graph extends React.Component {
         if(!marker)
             return null
 
-        const Avatar = avatar?.type==='coach' ? CoachAvatarGraphics : MaleAvatarGraphics
+        // the avatar is an image (not a vector drawing): the graph is redrawn with every position update
+        // and the avatar is 2 x 34 units large, in the same place as the former drawing (0.01 x 2400 x 3394)
+        const url = getAvatarUrl(avatar)
         marker.customComponent = () => {
             return <g className="inner-inner-component" >
                 <circle cx="0" cy="0" r={3} fill="yellow" stroke="red"/>
-                <g x="0" y="0" transform='translate(-12 -35) scale(0.01 0.01)'  >
-                    <Avatar {...avatar}  />
-                </g>
+                <image href={url} x={-12} y={-35} width={24} height={33.9429} style={{pointerEvents:'none'}} />
             </g>
         }
         return marker

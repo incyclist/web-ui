@@ -1,6 +1,6 @@
 import React  from 'react';
 import styled from 'styled-components'
-import { Row, MaleAvatar, CoachAvatar, Column } from '../../../atoms';
+import { Row, AvatarImage, Column } from '../../../atoms';
 
 const PanelArea = styled(Row)`
     width: ${props => props.width || '100%'};
@@ -240,11 +240,9 @@ export const RiderInfo = ( {name, diffDistance,diffTime,distance,lap,power,mpowe
 
     const diffText = getDiff();
 
-    const Avatar = avatar?.type==='coach' ? CoachAvatar : MaleAvatar
-
     return (
         <PanelArea backgroundColor={backgroundColor} textColor={textColor}> 
-            <AvatarArea><Avatar {...avatar}/></AvatarArea>
+            <AvatarArea><AvatarImage {...avatar}/></AvatarArea>
             <Middle>
                 <NameInfo>{name}</NameInfo>
                 <InfoGrid>

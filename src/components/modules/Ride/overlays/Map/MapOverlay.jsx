@@ -2,9 +2,8 @@ import React from 'react';
 import styled from 'styled-components';
 import {Marker} from 'react-leaflet';
 import L from 'leaflet'
-import * as ReactDOMServer from 'react-dom/server';
 import { getPointAtDistance, useAvatars } from 'incyclist-services';
-import { CoachAvatar, ErrorBoundary, MaleAvatar } from '../../../../atoms';
+import { ErrorBoundary, avatarIconHtml } from '../../../../atoms';
 import {FreeMap} from '../../../../molecules/Maps';
 import { EventLogger } from 'gd-eventlog';
 
@@ -12,15 +11,24 @@ const getPosition = (latLng) => {
     return [latLng.lat, latLng.lng]            
 }
 
-const AvatarIcon = (props) => {
-    const Avatar = props?.type==='coach' ? CoachAvatar : MaleAvatar
-    
-    return L.divIcon({
-        html: ReactDOMServer.renderToString(<Avatar {...props}/>),
+// The avatar is a large SVG. Creating a new icon makes Leaflet replace the marker's DOM on every
+// update, so the icon is created once per look and reused - an update then only moves the marker
+const iconCache = new Map()
+
+export const AvatarIcon = (props) => {
+    const key = JSON.stringify(props??{})
+    const cached = iconCache.get(key)
+    if (cached)
+        return cached
+
+    const icon = L.divIcon({
+        html: avatarIconHtml(props),
         className: "avatar",
         iconSize: [20, 20],
         iconAnchor: [10, 10],
     });
+    iconCache.set(key, icon)
+    return icon
 }
 
 const Markers = ({markers}) =>{
