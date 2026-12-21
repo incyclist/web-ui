@@ -146,7 +146,7 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
                         </RidePageItems>
                         
 
-                    <View/>
+                    {startView}
                 </ErrorBoundary>
             </MainArea>
 
