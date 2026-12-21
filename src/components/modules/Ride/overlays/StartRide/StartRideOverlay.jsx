@@ -301,9 +301,7 @@ export const getBufferingText = ({ bufferedSeconds, targetSeconds }) => {
     return `Buffering ${Math.min(targetSeconds, Math.floor(bufferedSeconds))} of ${targetSeconds} s`
 }
 
-const getBufferingHelperText = (buffering) => buffering.slow
-    ? 'Your connection is too slow for smooth video. The video may stop now and then.'
-    : 'Loading a few seconds ahead so the video runs smoothly. Your ride starts automatically.'
+const BUFFERING_TEXT = 'Loading a few seconds ahead so the video runs smoothly. Your ride starts automatically.'
 
 const PhasedContentStatus = ({ content, videoProgress, mapStateText }) => {
     const { kind, state, progress, buffering } = content
@@ -351,7 +349,7 @@ export const OverlayStartingPhased = (props) => {
     if (isReconnecting)
         line = 'No response yet. Reconnecting automatically ...'
     else if (buffering && startPhase === 'content')
-        line = getBufferingHelperText(buffering)
+        line = BUFFERING_TEXT
     else if (startSlow)
         line = 'This is taking longer than usual.'
     else if (isConverting)

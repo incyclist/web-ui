@@ -182,13 +182,13 @@ export const PhasedAviConvertingSlowSensor = Template.bind({});
 PhasedAviConvertingSlowSensor.args = phased('Video', { startPhase:'content', devices:[PT('DCSIM FTMS'), PS('BikeController',SLOW_SENSOR), PS('HRM-Pro',NOT_CONNECTED)],
     startContent:VIDEO('loading',{convertPct:42, convertSeconds:84}) });
 
-const BUFFERING = (o) => ({...VIDEO('loading'), buffering:{bufferedSeconds:6, targetSeconds:10, progress:0.6, slow:false, canSkip:false, ...o}})
+const BUFFERING = (o) => ({...VIDEO('loading'), buffering:{bufferedSeconds:6, targetSeconds:10, progress:0.6, canSkip:false, ...o}})
 
 export const VideoBuffering = Template.bind({});
 VideoBuffering.args = phased(RIDE_MODES.VIDEO, {startPhase:'content', devices:[PT(), PS()], startContent:BUFFERING()});
 
-export const VideoBufferingSlowConnection = Template.bind({});
-VideoBufferingSlowConnection.args = phased(RIDE_MODES.VIDEO, {startPhase:'content', devices:[PT()], startContent:BUFFERING({bufferedSeconds:2, progress:0.5, slow:true, canSkip:true})});
+export const VideoBufferingStartNow = Template.bind({});
+VideoBufferingStartNow.args = phased(RIDE_MODES.VIDEO, {startPhase:'content', devices:[PT()], startContent:BUFFERING({bufferedSeconds:2, progress:0.5, canSkip:true})});
 
 export const VideoBufferingWhileDevicesStart = Template.bind({});
 VideoBufferingWhileDevicesStart.args = phased(RIDE_MODES.VIDEO, {startPhase:'devices', devices:[PT('KICKR CORE', STARTING)], startContent:BUFFERING({bufferedSeconds:9, progress:0.9})});

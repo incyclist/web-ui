@@ -234,7 +234,9 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
         const bufferedTime = getBufferedTime()
         const {currentTime,duration} = refVideo.current
         const complete = Number.isFinite(duration) && currentTime+bufferedTime>=duration-1
-        onBufferUpdate(bufferedTime, complete)
+        // the player stops loading on its own, once it has buffered as much as it wants to
+        const idle = refVideo.current.networkState===HTMLMediaElement.NETWORK_IDLE
+        onBufferUpdate(bufferedTime, complete, idle)
     }
 
     const onLoadedMetadata = (e) => {
@@ -392,6 +394,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
                         src={resolvedSrc} 
                         onTimeUpdate={onTimeUpdate}
                         onProgress={reportBuffer}
+                        onSuspend={reportBuffer}
                         onLoadedMetadata={onLoadedMetadata}
                         onError={onError}
                         onEnded={onEndedHandler}
@@ -408,6 +411,7 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
                         src={resolvedSrc} 
                         onTimeUpdate={onTimeUpdate}
                         onProgress={reportBuffer}
+                        onSuspend={reportBuffer}
                         onLoadedMetadata={onLoadedMetadata}
                         onError={onError}
                         onEnded={onEndedHandler}
