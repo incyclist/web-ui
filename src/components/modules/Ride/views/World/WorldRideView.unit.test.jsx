@@ -10,7 +10,7 @@ describe('WorldRideView', () => {
     test('shows the canvas, the attribution and the status', () => {
         render(<WorldRideView world={{ attribution: ['A', 'B'], showStats: true }} status='60 fps' />)
         expect(screen.queryByTestId('canvas')).not.toBeNull()
-        expect(screen.queryByText('A · B')).not.toBeNull()
+        expect(screen.queryByText('A · B')).toBeNull()    // credits: route details and a notice after the start
         expect(screen.queryByText('60 fps')).not.toBeNull()
     })
 

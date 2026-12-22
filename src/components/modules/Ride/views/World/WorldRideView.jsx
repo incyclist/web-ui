@@ -14,20 +14,6 @@ const ViewArea = styled.div`
     background: black url('images/world-sky.jpg') center top / cover no-repeat;
     z-index: ${props => props.zIndex ?? 0};
 `
-const Attribution = styled.div`
-    position: absolute;
-    right: 1vh;
-    bottom: 1vh;
-    max-width: 60%;
-    padding: 0.3vh 0.8vh;
-    border-radius: 0.6vh;
-    background: rgba(0, 0, 0, 0.45);
-    font-size: 1.6vh;
-    line-height: 2vh;
-    color: rgba(255, 255, 255, 0.95);
-    text-align: right;
-    pointer-events: none;
-`
 const Stats = styled.div`
     position: absolute;
     left: 8px;
@@ -44,7 +30,7 @@ const Stats = styled.div`
 /**
  * 3D world as the main view of the ride page (pure view: everything comes in through props).
  *
- * @param {object} props.world        what to show: attribution. Errors are not shown here: while starting the start overlay
+ * @param {object} props.world        what to show. The credits are not drawn here: they are in the route details and shown as a notice shortly after the start. Errors are not shown here: while starting the start overlay
  *                                    reports them, while riding the ride page shows a notice.
  * @param {boolean} [props.shown]     the scenery is drawn (the sky picture is shown until then)
  * @param {string} [props.status]     text of the stats display (shown only if world.showStats: setting ride.world.stats)
@@ -56,6 +42,5 @@ export const WorldRideView = ({ world, status, load, observer, onEvent, visible 
     <ViewArea className='world' zIndex={zIndex} style={{ display: visible ? 'block' : 'none' }}>
         <WorldCanvas load={load} observer={observer} onEvent={onEvent} hidden={!shown} />
         {world?.showStats && status ? <Stats>{status}</Stats> : null}
-        {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}
     </ViewArea>
 )
