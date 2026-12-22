@@ -16,7 +16,8 @@ const EndReason = styled.div`
     margin-bottom: 1vh;
     font-size: 2.2vh;
     text-align: center;
-    color: ${props => props.theme?.colors?.text ?? 'inherit'};
+    color: inherit;
+    & > div { font-size: 2vh; margin-top: 0.4vh; }
 `
 export const ContentArea = styled.div`
     position:relative;
@@ -175,7 +176,7 @@ export class ActiveRideSettings extends React.Component {
             <AppThemeProvider>
             <Dialog id='RideOptions' scrollbar='large' className='dialog rideOptions' level={1}  onESC={this.props.onOK}>
                 
-                    {this.props.endReason ? <EndReason role='alert'>{this.props.endReason}</EndReason> : null}
+                    {this.props.endReason ? <EndReason role='alert'><b>Ride ended</b><div>{this.props.endReason}</div></EndReason> : null}
                     <Tabs zIndex={10} activeTab={area} onChangeTab={(tab)=>this.onAreaSelected(tab)} buttonBar={true}>
                         
                         {showUser ? <UserSettings label='User' onChange={this.props.onUserChanged} /> : null}
