@@ -12,13 +12,18 @@ const readFile = async (path) => getBindings().fs.readFile(path)
  */
 export const WorldRide = ({ world, observer, onEvent, visible, zIndex }) => {
     const [status, setStatus] = useState('3D world: starting')
+    const [shown, setShown] = useState(false)
     const { baseUrl } = world ?? {}
 
     const load = useMemo(() => baseUrl ? createWorldLoader(baseUrl, { readFile }) : undefined, [baseUrl])
 
     const handleEvent = useCallback((event, data) => {
-        if (event === 'initialized')
+        if (event === 'initialized') {
             setStatus('3D world: loading')
+            setShown(false)
+        }
+        else if (event === 'firstFrame')
+            setShown(true)
         else if (event === 'stats')
             setStatus(`3D world: ${data.fpsAvg} fps, canvas ${data.canvas}, ${data.drawCalls} calls, ${data.triangles} triangles, s=${data.routeDistance} m`)
         else if (event === 'error')
@@ -28,5 +33,5 @@ export const WorldRide = ({ world, observer, onEvent, visible, zIndex }) => {
     }, [onEvent])
 
     return <WorldRideView world={world} status={status} load={load} observer={observer}
-                onEvent={handleEvent} visible={visible} zIndex={zIndex} />
+                onEvent={handleEvent} visible={visible} shown={shown} zIndex={zIndex} />
 }

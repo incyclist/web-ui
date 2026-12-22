@@ -14,10 +14,9 @@ describe('WorldRideView', () => {
         expect(screen.queryByText('3D world: ready')).not.toBeNull()
     })
 
-    test('shows an error openly', () => {
+    test('does not show errors itself: the start overlay and the ride page notice do', () => {
         render(<WorldRideView world={{ error: { code: 'load-failed', message: 'The files of this 3D world were not found.' } }} />)
-        expect(screen.getByText(/3D world not available/).textContent).toContain('were not found')
-        expect(screen.getByText(/3D world not available/).textContent).not.toContain('load-failed')
+        expect(screen.queryByText(/not found/)).toBeNull()
     })
 
     test('hidden when not visible', () => {

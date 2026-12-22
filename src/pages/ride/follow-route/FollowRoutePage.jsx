@@ -50,7 +50,7 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
     const [coverageNoticeKey, setCoverageNoticeKey] = useState(undefined)
     useEffect( ()=> { if (svCoverageNotice) setCoverageNoticeKey(svCoverageNotice.ts) }, [svCoverageNotice])
 
-    // worldNotice is read-once, so it is captured here; a world error is shown as a notice as well (and stays in the view)
+    // worldNotice is read-once, so it is captured here; a world error while riding is shown as a notice (errors while starting are reported by the start overlay)
     const [worldToast, setWorldToast] = useState(undefined)
     useEffect( ()=> { if (worldNotice) setWorldToast({ ts: worldNotice.ts, text: worldNotice.text }) }, [worldNotice])
     const worldError = world?.error
