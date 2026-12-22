@@ -1,0 +1,101 @@
+import React, { useEffect, useRef } from 'react'
+import styled from 'styled-components'
+import { EventLogger } from 'gd-eventlog'
+import { createWorldView, createWorldLoader } from '../../../../../world'
+import { fs } from '../../../../../bindings/fs'
+
+const logger = new EventLogger('WorldRideView')
+
+const ViewArea = styled.div`
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    background: black;
+`
+const Canvas = styled.canvas`
+    width: 100%;
+    height: 100%;
+    display: block;
+`
+const Attribution = styled.div`
+    position: absolute;
+    right: 8px;
+    bottom: 4px;
+    max-width: 60%;
+    font-size: 10px;
+    line-height: 12px;
+    color: rgba(255,255,255,0.85);
+    text-shadow: 0 0 3px black;
+    text-align: right;
+    pointer-events: none;
+`
+
+const readFile = async (path) => fs.readFile(path)
+
+/**
+ * Hosts the 3D view of a virtual world on the ride page.
+ * It does not interpret the world: the service decides what to show (`world`), sends commands through
+ * `observer` and gets the view's events through `onEvent`.
+ */
+export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
+    const canvasRef = useRef(null)
+    const viewRef = useRef(null)
+    const onEventRef = useRef(onEvent)
+    onEventRef.current = onEvent
+
+    const { baseUrl, tier } = world ?? {}
+
+    useEffect(() => {
+        const canvas = canvasRef.current
+        if (!canvas || !baseUrl)
+            return
+
+        const report = (event, data) => onEventRef.current?.(event, data)
+
+        let view
+        try {
+            view = createWorldView(canvas, { load: createWorldLoader(baseUrl, { readFile }), tier })
+        }
+        catch (err) {
+            logger.logEvent({ message: 'world view failed', error: err.message })
+            report('Error', { code: 'no-webgl2', message: err.message })
+            return
+        }
+        viewRef.current = view
+
+        view.on('ready', () => report('Ready'))
+        view.on('playback', (p) => report('Playback', p))
+        view.on('error', (e) => { logger.logEvent({ message: 'world error', ...e }); report('Error', e) })
+        view.on('waiting', (w) => report('Waiting', w))
+        view.on('stats', (s) => logger.logEvent({ message: 'world stats', ...s }))
+
+        const onCommand = (cmd) => {
+            if (cmd.type === 'seek') view.seek(cmd.routeDistance)
+            else if (cmd.type === 'speed') view.setSpeed(cmd.speed)
+        }
+        observer?.on('command', onCommand)
+
+        const resize = () => view.resize(canvas.clientWidth, canvas.clientHeight)
+        const ro = new ResizeObserver(resize)
+        ro.observe(canvas)
+        resize()
+
+        return () => {
+            observer?.off?.('command', onCommand)
+            ro.disconnect()
+            view.dispose()
+            viewRef.current = null
+        }
+    }, [baseUrl, tier, observer])
+
+    return (
+        <ViewArea className='world' style={{ display: visible ? 'block' : 'none' }}>
+            <Canvas ref={canvasRef} />
+            {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}
+        </ViewArea>
+    )
+}

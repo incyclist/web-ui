@@ -3,10 +3,11 @@ import { MapRideView } from "../Map"
 import { copyPropsExcluding } from '../../../../../utils';
 import { SatelliteRideView } from '../Satellite';
 import { GoogleStreetView } from '../../../../molecules/Maps/GoogleStreetView';
+import { WorldRideView } from '../World';
 
 export const GpxRideView = (  props ) => { 
 
-        const {rideView, svInitAllowed} = props??{}
+        const {rideView, svInitAllowed, world, observer, onEvent} = props??{}
         const childProps = copyPropsExcluding( props??{}, ['rideView','children','onSettingsChanged'])
 
         const svProps  = copyPropsExcluding(childProps, ['route'])
@@ -45,6 +46,7 @@ export const GpxRideView = (  props ) => {
         // For that reason we always render them, but with `display:none` in case a different rideView is selected
         return (<>
             {rideView === 'map' ? <MapRideView {...childProps} /> : null}
+            {rideView === 'world' && world ? <WorldRideView world={world} observer={observer} onEvent={onEvent} /> : null}
             <SatelliteRideView {...childProps} visible={rideView==='sat'} />       
             <GoogleStreetView {...svProps} id={'ride'} visible={rideView==='sv'} streetViewPanoramaOptions={streetViewPanoramaOptions} />       
         </>)
