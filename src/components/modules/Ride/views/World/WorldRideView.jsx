@@ -61,6 +61,7 @@ export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
             view = createWorldView(canvas, { load: createWorldLoader(baseUrl, { readFile }), tier })
         }
         catch (err) {
+            console.error('world view failed', err)
             logger.logEvent({ message: 'world view failed', error: err.message })
             report('Error', { code: 'no-webgl2', message: err.message })
             return
@@ -69,7 +70,7 @@ export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
 
         view.on('ready', () => report('Ready'))
         view.on('playback', (p) => report('Playback', p))
-        view.on('error', (e) => { logger.logEvent({ message: 'world error', ...e }); report('Error', e) })
+        view.on('error', (e) => { console.error('world error', e); logger.logEvent({ message: 'world error', ...e }); report('Error', e) })
         view.on('waiting', (w) => report('Waiting', w))
         view.on('stats', (s) => logger.logEvent({ message: 'world stats', ...s }))
 

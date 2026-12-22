@@ -305,13 +305,14 @@ export const createWorldView = (canvas, opts) => {
             sky?.geometry.dispose()
             sky?.material.dispose()
             renderer.dispose()
-            renderer.forceContextLoss?.()
         },
         on
     }
 
     canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault()
+        if (state.disposed)
+            return
         emit('error', { code: 'renderer-error', message: 'WebGL context lost' })
     })
 
