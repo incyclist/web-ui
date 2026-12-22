@@ -21,7 +21,7 @@ const patchFog = () => {
 }
 
 const TIER_SETTINGS = {
-    high: { shadowMap: 2048, shadowRange: 180, pixelRatio: Infinity, shadows: true },
+    high: { shadowMap: 2048, shadowRange: 90, pixelRatio: 2, shadows: true },
     mid: { shadowMap: 1024, shadowRange: 90, pixelRatio: 1.5, shadows: true },
     low: { shadowMap: 0, shadowRange: 0, pixelRatio: 1.0, shadows: false }
 }
@@ -65,11 +65,12 @@ const skyFragment = (mirror) => `uniform sampler2D map; uniform vec3 h; uniform 
     ${mirror ? '' : '#include <tonemapping_fragment>\n#include <colorspace_fragment>'} }`
 
 const ANISOTROPY = { high: 8, mid: 4, low: 1 }
-const GOVERNOR_INTERVAL = 2000   // ms
+const GOVERNOR_INTERVAL = 1000   // ms
+const HITCH_MS = 50              // a frame that takes longer is a visible hitch
+const STALL_MS = 100             // a frame that takes longer is a stall
 const GOVERNOR_LOW = 40          // fps: lower the pixel ratio below this
 const GOVERNOR_HIGH = 57         // fps: raise it again above this
-const GOVERNOR_STEP = 0.25
-const GOVERNOR_MIN = 0.5
+const GOVERNOR_MIN = 0.6
 
 const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace)
 
@@ -96,6 +97,7 @@ export const createWorldRenderer = (canvas, opts) => {
         visible: false,       // scenery is shown only when services says so
         limit: 0,             // end of the loaded content
         initialized: false,
+        lastChunkTs: 0,
         disposed: false,
         line: undefined,
         chunks: undefined,
@@ -118,7 +120,7 @@ export const createWorldRenderer = (canvas, opts) => {
     renderer.toneMappingExposure = 1.35
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(opts.fov ?? FOV, 16 / 9, 0.3, 20000)
+    const camera = new THREE.PerspectiveCamera(opts.fov ?? FOV, 16 / 9, 0.1, 12000)
     const root = new THREE.Group()
     scene.add(root)
 
@@ -141,7 +143,7 @@ export const createWorldRenderer = (canvas, opts) => {
         if (t.shadows) {
             sun.shadow.mapSize.set(t.shadowMap, t.shadowMap)
             const r = t.shadowRange
-            Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 800 })
+            Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 1500 })
             sun.shadow.camera.updateProjectionMatrix()
             sun.shadow.bias = -0.0005
             sun.shadow.normalBias = 0.05
@@ -256,8 +258,9 @@ export const createWorldRenderer = (canvas, opts) => {
             sky.position.copy(camera.position)
     }
 
-    // below 40 fps the pixel ratio goes down in steps, above 57 fps it goes up again (up to the cap of the tier)
-    const gov = { since: 0, frames: 0 }
+    // a computer that cannot keep up gets a coarser picture instead of a jerky one (as in the reference viewer):
+    // two seconds in a row below 40 fps: -20 % (not below 0.6); 13 seconds above 57 fps: +15 % (up to the cap of the tier)
+    const gov = { since: 0, frames: 0, slow: 0, quick: 0 }
     const governor = (ts, dt) => {
         if (!gov.since)
             gov.since = ts
@@ -270,16 +273,56 @@ export const createWorldRenderer = (canvas, opts) => {
         gov.frames = 0
         if (!state.visible || state.paused)
             return
+        gov.slow = fps < GOVERNOR_LOW ? gov.slow + 1 : 0
+        gov.quick = fps > GOVERNOR_HIGH ? gov.quick + 1 : 0
         let ratio = state.ratio
-        if (fps < GOVERNOR_LOW)
-            ratio = Math.max(GOVERNOR_MIN, ratio - GOVERNOR_STEP)
-        else if (fps > GOVERNOR_HIGH)
-            ratio = Math.min(state.maxRatio, ratio + GOVERNOR_STEP)
+        if (gov.slow > 1)
+            ratio = Math.max(GOVERNOR_MIN, ratio * 0.8)
+        else if (gov.quick > 12)
+            ratio = Math.min(state.maxRatio, ratio * 1.15)
         if (ratio !== state.ratio) {
             state.ratio = ratio
+            gov.slow = gov.quick = 0
             renderer.setPixelRatio(ratio)
             renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
+            emit('pixelRatio', { ratio })
         }
+    }
+
+    // stutter: frames that took long while the scenery was shown and the ride was running
+    const stutter = { hitches: 0, stalls: 0, worstMs: 0, withChunk: 0 }
+    const stutterTotal = { hitches: 0, stalls: 0, worstMs: 0, withChunk: 0, frames: 0 }
+    const countStutter = (ts, ms) => {
+        stutterTotal.frames++
+        if (ms <= HITCH_MS)
+            return
+        const chunk = ts - state.lastChunkTs < 150
+        for (const st of [stutter, stutterTotal]) {
+            st.hitches++
+            if (ms > STALL_MS) st.stalls++
+            if (chunk) st.withChunk++
+            st.worstMs = Math.max(st.worstMs, Math.round(ms))
+        }
+    }
+
+    // live numbers for the stats display (only used when the rider switched it on)
+    const hud = { since: 0, frames: 0 }
+    const emitHud = (ts) => {
+        hud.frames++
+        if (!hud.since)
+            hud.since = ts
+        if (ts - hud.since < 1000)
+            return
+        const fps = Math.round(hud.frames * 1000 / (ts - hud.since))
+        hud.since = ts
+        hud.frames = 0
+        const c = renderer.domElement
+        emit('hud', {
+            fps, tier: state.tier, pixelRatio: Math.round(state.ratio * 100) / 100,
+            canvas: `${c.width}x${c.height}`, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+            chunks: state.chunks?.size ?? 0, hitches: stutterTotal.hitches, stalls: stutterTotal.stalls, worstMs: stutterTotal.worstMs,
+            hitchesWithChunk: stutterTotal.withChunk, routeDistance: Math.round(state.s)
+        })
     }
 
     const resume = (ts) => {
@@ -298,6 +341,9 @@ export const createWorldRenderer = (canvas, opts) => {
         state.lastTs = ts
         state.frames.push(dt * 1000)
         governor(ts, dt)
+        if (state.visible && state.firstFrame && !state.paused && !state.waiting)
+            countStutter(ts, dt * 1000)
+        emitHud(ts)
 
         // speed: approach the requested speed in about SPEED_RAMP seconds
         const kv = 1 - Math.exp(-dt / (SPEED_RAMP / 3))
@@ -359,6 +405,8 @@ export const createWorldRenderer = (canvas, opts) => {
         const sorted = [...f].sort((a, b) => a - b)
         const avg = f.reduce((a, b) => a + b, 0) / f.length
         const c = renderer.domElement
+        const st = { ...stutter }
+        Object.assign(stutter, { hitches: 0, stalls: 0, worstMs: 0, withChunk: 0 })
         emit('stats', {
             fpsAvg: Math.round(1000 / avg),
             frameP95Ms: Math.round(sorted[Math.floor(sorted.length * 0.95)]),
@@ -367,6 +415,8 @@ export const createWorldRenderer = (canvas, opts) => {
             canvas: `${c.clientWidth}x${c.clientHeight} buffer ${c.width}x${c.height}`,
             drawCalls: renderer.info.render.calls,
             triangles: renderer.info.render.triangles,
+            pixelRatio: Math.round(state.ratio * 100) / 100,
+            hitches: st.hitches, stalls: st.stalls, worstFrameMs: st.worstMs, hitchesWithChunk: st.withChunk,
             chunksLoaded: state.chunks?.size,
             routeDistance: Math.round(state.s),
             camera: [camera.position.x, camera.position.y, camera.position.z].map(v => Math.round(v)).join(',')
@@ -387,7 +437,7 @@ export const createWorldRenderer = (canvas, opts) => {
                 load: opts.load, group: root,
                 anisotropy: Math.min(ANISOTROPY[state.tier] ?? 1, renderer.capabilities.getMaxAnisotropy()),
                 onFetched: (c) => emit('fetched', c),
-                onLoaded: (c) => emit('loaded', c),
+                onLoaded: (c) => { state.lastChunkTs = performance.now(); emit('loaded', c) },
                 onFailed: (c) => emit('failed', c),
                 onFreed: (c) => emit('freed', c)
             })

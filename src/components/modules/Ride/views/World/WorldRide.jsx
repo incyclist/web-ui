@@ -24,8 +24,10 @@ export const WorldRide = ({ world, observer, onEvent, visible, zIndex }) => {
         }
         else if (event === 'firstFrame')
             setShown(true)
-        else if (event === 'stats')
-            setStatus(`3D world: ${data.fpsAvg} fps, canvas ${data.canvas}, ${data.drawCalls} calls, ${data.triangles} triangles, s=${data.routeDistance} m`)
+        else if (event === 'hud')
+            setStatus(`tier ${data.tier}  ${data.fps} fps  ratio ${data.pixelRatio}  ${data.canvas}\n` +
+                `${data.drawCalls} calls  ${(data.triangles / 1e6).toFixed(2)} M tri  ${data.chunks} chunks  s=${data.routeDistance} m\n` +
+                `hitches ${data.hitches} (>100 ms: ${data.stalls}, with new chunk: ${data.hitchesWithChunk}, worst ${data.worstMs} ms)`)
         else if (event === 'error')
             console.error('world error', data)
 

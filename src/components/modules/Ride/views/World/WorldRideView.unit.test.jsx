@@ -8,10 +8,15 @@ import { WorldRideView } from './WorldRideView'
 
 describe('WorldRideView', () => {
     test('shows the canvas, the attribution and the status', () => {
-        render(<WorldRideView world={{ attribution: ['A', 'B'] }} status='3D world: ready' />)
+        render(<WorldRideView world={{ attribution: ['A', 'B'], showStats: true }} status='60 fps' />)
         expect(screen.queryByTestId('canvas')).not.toBeNull()
         expect(screen.queryByText('A · B')).not.toBeNull()
-        expect(screen.queryByText('3D world: ready')).not.toBeNull()
+        expect(screen.queryByText('60 fps')).not.toBeNull()
+    })
+
+    test('the stats display is off unless the setting asks for it', () => {
+        render(<WorldRideView world={{ attribution: ['A'] }} status='60 fps' />)
+        expect(screen.queryByText('60 fps')).toBeNull()
     })
 
     test('does not show errors itself: the start overlay and the ride page notice do', () => {

@@ -25,6 +25,7 @@ export class ChunkStore {
         this.pending = new Set()
         this.textures = new Map()    // path -> { promise, url, refs }
         this.disposed = false
+        this.queue = Promise.resolve()
     }
 
     get size() { return this.chunks.size }
@@ -42,16 +43,20 @@ export class ChunkStore {
             const tRead = performance.now()
             paths = glbImageUris(buffer).map(uri => normalize(dirOf(cmd.url) + uri))
             paths.forEach(p => this.retain(p))
-            let fetchedBytes = buffer.byteLength
-            const { gltf, tTextures } = await this.parse(buffer, cmd.url, paths, () => {
-                fetchedBytes += this.newTextureBytes(paths)
-                this.onFetched?.({ id: cmd.id, bytes: fetchedBytes })
-            })
+            // the files of the chunk (the textures are shared and fetched once)
+            await Promise.all(paths.map(p => this.textures.get(p).file))
+            const tTextures = performance.now()
+            const fetchedBytes = buffer.byteLength + this.newTextureBytes(paths)
+            this.onFetched?.({ id: cmd.id, bytes: fetchedBytes })
+
+            // decoding and building run on the main thread: one chunk at a time, so that the frames in between are not starved
+            const gltf = await this.enqueue(() => (this.disposed || !this.pending.has(cmd.id)) ? null : this.parse(buffer, cmd.url))
             const tParsed = performance.now()
 
             // freed (or disposed) while it was loading
-            if (this.disposed || !this.pending.has(cmd.id)) {
-                this.disposeObject(gltf.scene)
+            if (!gltf || this.disposed || !this.pending.has(cmd.id)) {
+                if (gltf)
+                    this.disposeObject(gltf.scene)
                 this.release(paths)
                 return
             }
@@ -61,7 +66,9 @@ export class ChunkStore {
             object.position.set(x, y, z)
             object.traverse(o => {
                 if (o.isMesh) {
-                    o.castShadow = cmd.kind === 'near'
+                    // terrain, road and water receive shadows but do not cast them (as in the reference viewer)
+                    const cls = o.userData?.gltfExtensions?.ORW_feature?.class ?? o.parent?.userData?.gltfExtensions?.ORW_feature?.class
+                    o.castShadow = cmd.kind === 'near' && cls !== 'terrain' && cls !== 'road' && cls !== 'water' && !o.material?.transparent
                     o.receiveShadow = true
                 }
             })
@@ -99,12 +106,16 @@ export class ChunkStore {
         this.onFreed?.({ id })
     }
 
-    async parse(buffer, url, paths, onFetched) {
-        // textures are referenced relative to the chunk. Read the files through `load` first, then let three
+    /** runs jobs one after the other */
+    enqueue(job) {
+        const run = this.queue.then(job)
+        this.queue = run.catch(() => {})
+        return run
+    }
+
+    async parse(buffer, url) {
+        // textures are referenced relative to the chunk; their files are already here (see add), so three can
         // resolve the references to blob URLs synchronously.
-        await Promise.all(paths.map(p => this.textures.get(p).file))
-        const tTextures = performance.now()
-        onFetched?.()
 
         const dir = dirOf(url)
         const manager = new THREE.LoadingManager()
@@ -134,7 +145,7 @@ export class ChunkStore {
             }
         }))
         const gltf = await new Promise((resolve, reject) => loader.parse(buffer, PKG + dir, resolve, reject))
-        return { gltf, tTextures }
+        return gltf
     }
 
     /** shared textures are fetched once and reference counted: they go away with the last chunk using them */

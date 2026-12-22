@@ -16,23 +16,28 @@ const ViewArea = styled.div`
 `
 const Attribution = styled.div`
     position: absolute;
-    right: 8px;
-    bottom: 4px;
+    right: 1vh;
+    bottom: 1vh;
     max-width: 60%;
-    font-size: 10px;
-    line-height: 12px;
-    color: rgba(255,255,255,0.85);
-    text-shadow: 0 0 3px black;
+    padding: 0.3vh 0.8vh;
+    border-radius: 0.6vh;
+    background: rgba(0, 0, 0, 0.45);
+    font-size: 1.6vh;
+    line-height: 2vh;
+    color: rgba(255, 255, 255, 0.95);
     text-align: right;
     pointer-events: none;
 `
-const Status = styled.div`
+const Stats = styled.div`
     position: absolute;
     left: 8px;
     bottom: 4px;
-    font-size: 11px;
-    color: rgba(255,255,255,0.8);
-    text-shadow: 0 0 3px black;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.55);
+    font: 12px/16px monospace;
+    color: #fff;
+    white-space: pre;
     pointer-events: none;
 `
 
@@ -42,7 +47,7 @@ const Status = styled.div`
  * @param {object} props.world        what to show: attribution. Errors are not shown here: while starting the start overlay
  *                                    reports them, while riding the ride page shows a notice.
  * @param {boolean} [props.shown]     the scenery is drawn (the sky picture is shown until then)
- * @param {string} [props.status]     one line about the state of the view (testing aid)
+ * @param {string} [props.status]     text of the stats display (shown only if world.showStats: setting ride.world.stats)
  * @param {function} props.load       reads a package file by its relative path
  * @param {object} [props.observer]   commands from the ride
  * @param {function} [props.onEvent]  events of the renderer
@@ -50,7 +55,7 @@ const Status = styled.div`
 export const WorldRideView = ({ world, status, load, observer, onEvent, visible = true, shown = true, zIndex }) => (
     <ViewArea className='world' zIndex={zIndex} style={{ display: visible ? 'block' : 'none' }}>
         <WorldCanvas load={load} observer={observer} onEvent={onEvent} hidden={!shown} />
-        {status ? <Status>{status}</Status> : null}
+        {world?.showStats && status ? <Stats>{status}</Stats> : null}
         {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}
     </ViewArea>
 )

@@ -8,7 +8,7 @@ const Canvas = styled.canvas`
     display: block;
 `
 
-const EVENTS = ['initialized', 'fetched', 'firstFrame', 'loaded', 'failed', 'freed', 'playback', 'waiting', 'resumed', 'stats', 'error']
+const EVENTS = ['initialized', 'fetched', 'firstFrame', 'loaded', 'failed', 'freed', 'playback', 'waiting', 'resumed', 'stats', 'hud', 'pixelRatio', 'error']
 
 /**
  * Canvas that shows a modelled 3D world (ORW package). It executes the commands of the ride service and reports
