@@ -225,6 +225,10 @@ export const RidePage = ({simulate}) => {
 
             const additionalProps = {};
 
+            // credits of a 3D world: reachable in the ride menu and in the summary
+            const credits = state?.route?.details?.world?.attribution;
+            if (credits?.length) additionalProps.credits = credits;
+
             let selected = 'Activity';
             let hidden = !state?.route  ? ['Ride', 'Workout', 'Gear','User','Apps','Support'] : ['User','Apps','Support'];
             if (!state?.workout && !hidden.includes('Workout')) {
