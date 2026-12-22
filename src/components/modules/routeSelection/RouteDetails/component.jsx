@@ -366,9 +366,9 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
     }
 
     const getRouteType = () => {
-        const {isLoop,hasVideo} = routeDescr
+        const {isLoop,hasVideo,hasWorld} = routeDescr
 
-        let routeType = `${hasVideo?'Video':'GPX'} - ${isLoop? 'Loop':'Point to Point'}`
+        let routeType = `${hasVideo?'Video':(hasWorld?'3D':'GPX')} - ${isLoop? 'Loop':'Point to Point'}`
         return routeType
     }
 
