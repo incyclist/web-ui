@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import styled from 'styled-components'
 import { EventLogger } from 'gd-eventlog'
+import { getBindings } from 'incyclist-services'
 import { createWorldView, createWorldLoader } from '../../../../../world'
 
 const logger = new EventLogger('WorldRideView')
@@ -44,12 +45,7 @@ const ErrorText = styled.div`
     white-space: pre-wrap;
 `
 
-// loaded on first use: a static import of the binding changes the module load order and trips an
-// existing import cycle in the bindings (repository/mobile.js <-> desktop.jsx)
-const readFile = async (path) => {
-    const { fs } = await import('../../../../../bindings/fs')
-    return fs.readFile(path)
-}
+const readFile = async (path) => getBindings().fs.readFile(path)
 
 /**
  * Hosts the 3D view of a virtual world on the ride page.
