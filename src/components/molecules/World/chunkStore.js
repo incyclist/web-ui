@@ -12,7 +12,8 @@ const PKG = 'orw://pkg/'
  * `load(path)` returns the bytes of a package file by its path relative to the package root.
  */
 export class ChunkStore {
-    constructor({ load, group, onLoaded, onFailed, onFreed, anisotropy = 1 }) {
+    constructor({ load, group, onLoaded, onFailed, onFreed, onFetched, anisotropy = 1 }) {
+        this.onFetched = onFetched
         this.anisotropy = anisotropy
         this.load = load
         this.group = group
@@ -41,7 +42,11 @@ export class ChunkStore {
             const tRead = performance.now()
             paths = glbImageUris(buffer).map(uri => normalize(dirOf(cmd.url) + uri))
             paths.forEach(p => this.retain(p))
-            const { gltf, tTextures } = await this.parse(buffer, cmd.url, paths)
+            let fetchedBytes = buffer.byteLength
+            const { gltf, tTextures } = await this.parse(buffer, cmd.url, paths, () => {
+                fetchedBytes += this.newTextureBytes(paths)
+                this.onFetched?.({ id: cmd.id, bytes: fetchedBytes })
+            })
             const tParsed = performance.now()
 
             // freed (or disposed) while it was loading
@@ -66,7 +71,7 @@ export class ChunkStore {
                 object.visible = false   // shown by showAt()
             this.pending.delete(cmd.id)
             this.onLoaded?.({
-                id: cmd.id, bytes: buffer.byteLength + this.newTextureBytes(paths), ms: Math.round(tParsed - t0),
+                id: cmd.id, bytes: fetchedBytes, ms: Math.round(tParsed - t0),
                 readMs: Math.round(tRead - t0), textureMs: Math.round(tTextures - tRead), parseMs: Math.round(tParsed - tTextures)
             })
         }
@@ -94,11 +99,12 @@ export class ChunkStore {
         this.onFreed?.({ id })
     }
 
-    async parse(buffer, url, paths) {
+    async parse(buffer, url, paths, onFetched) {
         // textures are referenced relative to the chunk. Read the files through `load` first, then let three
         // resolve the references to blob URLs synchronously.
         await Promise.all(paths.map(p => this.textures.get(p).file))
         const tTextures = performance.now()
+        onFetched?.()
 
         const dir = dirOf(url)
         const manager = new THREE.LoadingManager()

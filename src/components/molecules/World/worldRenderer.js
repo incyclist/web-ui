@@ -333,7 +333,13 @@ export const createWorldRenderer = (canvas, opts) => {
         placeCamera(dt)
         // while the world is being built (start, or after a jump) nothing of it is drawn: no objects popping up
         root.visible = state.visible && !state.waiting
+        // the first frame with scenery includes the upload of geometry and textures to the GPU
+        const tRender = root.visible && !state.firstFrame ? performance.now() : 0
         renderer.render(scene, camera)
+        if (tRender) {
+            state.firstFrame = true
+            emit('firstFrame', { ms: performance.now() - tRender })
+        }
 
         if (ts - state.lastPlayback > PLAYBACK_INTERVAL) {
             state.lastPlayback = ts
@@ -380,6 +386,7 @@ export const createWorldRenderer = (canvas, opts) => {
             state.chunks = new ChunkStore({
                 load: opts.load, group: root,
                 anisotropy: Math.min(ANISOTROPY[state.tier] ?? 1, renderer.capabilities.getMaxAnisotropy()),
+                onFetched: (c) => emit('fetched', c),
                 onLoaded: (c) => emit('loaded', c),
                 onFailed: (c) => emit('failed', c),
                 onFreed: (c) => emit('freed', c)
@@ -403,6 +410,7 @@ export const createWorldRenderer = (canvas, opts) => {
         state.chunks = undefined
         state.line = undefined
         state.visible = false
+        state.firstFrame = false
         state.waiting = false
         state.speed = 0
         state.targetSpeed = 0

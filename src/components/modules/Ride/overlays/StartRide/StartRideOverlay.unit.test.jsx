@@ -212,6 +212,8 @@ describe('StartRideOverlay', () => {
             expect(getPhaseHeading('ready')).toBe('Ready to ride')
             expect(getPhaseHeading('content', { kind: 'map' })).toBe('Loading map ...')
             expect(getPhaseHeading('content', { kind: 'satellite' })).toBe('Loading map ...')
+            expect(getPhaseHeading('content', { kind: 'world', progress: { worldPhase: 'loading' } })).toBe('Loading 3D world ...')
+            expect(getPhaseHeading('content', { kind: 'world', progress: { worldPhase: 'preparing' } })).toBe('Preparing 3D world ...')
             expect(getPhaseHeading('content', { kind: 'streetview' })).toBe('Preparing Street View ...')
             expect(getPhaseHeading('content', { kind: 'video' })).toBe('Loading video ...')
             expect(getPhaseHeading('content', { kind: 'video', progress: {} })).toBe('Preparing video ...')
