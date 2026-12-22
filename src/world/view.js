@@ -242,11 +242,19 @@ export const createWorldView = (canvas, opts) => {
             return
         const sorted = [...f].sort((a, b) => a - b)
         const avg = f.reduce((a, b) => a + b, 0) / f.length
+        const c = renderer.domElement
         emit('stats', {
             fpsAvg: Math.round(1000 / avg),
             frameP95Ms: Math.round(sorted[Math.floor(sorted.length * 0.95)]),
             tier: state.tier,
-            memMB: Math.round((renderer.info.memory.geometries * 0 + (performance.memory?.usedJSHeapSize ?? 0)) / 1048576)
+            memMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576),
+            // diagnostics: what is actually drawn, and where
+            canvas: `${c.clientWidth}x${c.clientHeight} buffer ${c.width}x${c.height}`,
+            drawCalls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            chunksLoaded: state.chunks?.loaded.size,
+            routeDistance: Math.round(state.s),
+            camera: [camera.position.x, camera.position.y, camera.position.z].map(v => Math.round(v)).join(',')
         })
     }
 
