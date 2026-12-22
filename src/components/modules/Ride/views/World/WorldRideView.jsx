@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { EventLogger } from 'gd-eventlog'
 import { getBindings } from 'incyclist-services'
@@ -15,6 +15,7 @@ const ViewArea = styled.div`
     margin: 0;
     padding: 0;
     background: black;
+    z-index: ${props => props.zIndex ?? 0};
 `
 const Canvas = styled.canvas`
     width: 100%;
@@ -45,6 +46,16 @@ const ErrorText = styled.div`
     white-space: pre-wrap;
 `
 
+const Status = styled.div`
+    position: absolute;
+    left: 8px;
+    bottom: 4px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.8);
+    text-shadow: 0 0 3px black;
+    pointer-events: none;
+`
+
 const readFile = async (path) => getBindings().fs.readFile(path)
 
 /**
@@ -52,9 +63,10 @@ const readFile = async (path) => getBindings().fs.readFile(path)
  * It does not interpret the world: the service decides what to show (`world`), sends commands through
  * `observer` and gets the view's events through `onEvent`.
  */
-export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
+export const WorldRideView = ({ world, observer, onEvent, visible = true, zIndex }) => {
     const canvasRef = useRef(null)
     const viewRef = useRef(null)
+    const [status, setStatus] = useState('3D world: starting')
     const onEventRef = useRef(onEvent)
     onEventRef.current = onEvent
 
@@ -79,7 +91,11 @@ export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
         }
         viewRef.current = view
 
-        view.on('ready', () => report('Ready'))
+        const size = () => `${canvas.clientWidth}x${canvas.clientHeight}`
+        setStatus(`3D world: starting (canvas ${size()})`)
+        view.on('loading', (l) => setStatus(`3D world: loading ${l.loaded}/${l.total} (canvas ${size()})`))
+        view.on('ready', () => { setStatus(`3D world: ready (canvas ${size()})`); report('Ready') })
+        view.on('stats', (s) => setStatus(`3D world: ${s.fpsAvg} fps, canvas ${s.canvas}, ${s.drawCalls} calls, ${s.triangles} triangles, s=${s.routeDistance} m`))
         view.on('playback', (p) => report('Playback', p))
         view.on('error', (e) => { console.error('world error', e); logger.logEvent({ message: 'world error', ...e }); report('Error', e) })
         view.on('waiting', (w) => report('Waiting', w))
@@ -105,9 +121,10 @@ export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
     }, [baseUrl, tier, observer])
 
     return (
-        <ViewArea className='world' style={{ display: visible ? 'block' : 'none' }}>
+        <ViewArea className='world' zIndex={zIndex} style={{ display: visible ? 'block' : 'none' }}>
             <Canvas ref={canvasRef} />
             {world?.error ? <ErrorText>{`3D world failed\n${world.error.message ?? ''}\n(${world.error.code})`}</ErrorText> : null}
+            <Status>{status}</Status>
             {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}
         </ViewArea>
     )
