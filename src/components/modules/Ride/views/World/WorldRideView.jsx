@@ -97,7 +97,7 @@ export const WorldRideView = ({ world, observer, onEvent, visible = true, zIndex
         view.on('ready', () => { setStatus(`3D world: ready (canvas ${size()})`); report('Ready') })
         view.on('stats', (s) => setStatus(`3D world: ${s.fpsAvg} fps, canvas ${s.canvas}, ${s.drawCalls} calls, ${s.triangles} triangles, s=${s.routeDistance} m`))
         view.on('playback', (p) => report('Playback', p))
-        view.on('error', (e) => { console.error('world error', e); logger.logEvent({ message: 'world error', ...e }); report('Error', e) })
+        view.on('error', (e) => { console.error('world error', e); logger.logEvent({ message: 'world view error', code: e.code, error: e.message }); report('Error', e) })
         view.on('waiting', (w) => report('Waiting', w))
         view.on('stats', (s) => logger.logEvent({ message: 'world stats', ...s }))
 

@@ -213,9 +213,15 @@ export const createWorldView = (canvas, opts) => {
                 state.waiting = false
                 state.s = next
             }
-            if (state.s > state.line.to) {
+            if (state.s >= state.line.to) {
                 state.s = state.line.to
-                emit('error', { code: 'out-of-coverage', message: 'end of the world reached' })
+                // reported once; the view stops at the end of the world
+                if (!state.endReported) {
+                    state.endReported = true
+                    emit('error', { code: 'out-of-coverage', message: 'end of the world reached' })
+                }
+                state.speed = 0
+                state.targetSpeed = 0
             }
         }
         else {
@@ -287,6 +293,7 @@ export const createWorldView = (canvas, opts) => {
             if (!state.line)
                 return
             state.s = Math.min(Math.max(routeDistance, state.line.from), state.line.to)
+            state.endReported = false
             lookTarget.set(0, 0, 0)
             emit('playback', { routeDistance: state.s, speed: state.speed, ts: Date.now() })
         },
