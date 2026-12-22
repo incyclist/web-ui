@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vitest'
 import { createWorldLoader } from './loader'
-import { normalize } from './chunks'
+import { normalize } from './chunkStore'
 
 describe('createWorldLoader', () => {
     test('file URL: reads through readFile, with the path appended to the folder', async () => {

@@ -8,17 +8,18 @@ const Canvas = styled.canvas`
     display: block;
 `
 
-const EVENTS = ['loading', 'ready', 'playback', 'waiting', 'stats', 'error']
+const EVENTS = ['initialized', 'loaded', 'failed', 'freed', 'playback', 'waiting', 'resumed', 'stats', 'error']
 
 /**
- * Canvas that shows a modelled 3D world (ORW package). It does not interpret the world beyond rendering it.
+ * Canvas that shows a modelled 3D world (ORW package). It executes the commands of the ride service and reports
+ * events back; it does not interpret the world.
  *
  * @param {(path:string)=>Promise<ArrayBuffer>} props.load  returns a package file by its path relative to the package root
- * @param {'high'|'mid'|'low'} [props.tier]                 chosen by the caller
- * @param {object} [props.observer]                         commands from the ride: `command` events ({type:'seek'|'speed'|'pause', ...})
- * @param {(event:string, data?:any)=>void} [props.onEvent] events of the renderer: loading, ready, playback, waiting, stats, error
+ * @param {object} [props.observer]   commands from the ride service: `command` events (see the world contract in incyclist-services)
+ * @param {(event:string, data?:any)=>void} [props.onEvent] events of the renderer: mounted, initialized, loaded, failed, freed,
+ *        playback, waiting, resumed, stats, error
  */
-export const WorldCanvas = ({ load, tier, observer, onEvent }) => {
+export const WorldCanvas = ({ load, observer, onEvent }) => {
     const canvasRef = useRef(null)
     const onEventRef = useRef(onEvent)
     onEventRef.current = onEvent
@@ -32,7 +33,7 @@ export const WorldCanvas = ({ load, tier, observer, onEvent }) => {
 
         let view
         try {
-            view = createWorldRenderer(canvas, { load, tier })
+            view = createWorldRenderer(canvas, { load })
         }
         catch (err) {
             emit('error', { code: 'no-webgl2', message: err.message })
@@ -41,11 +42,7 @@ export const WorldCanvas = ({ load, tier, observer, onEvent }) => {
 
         EVENTS.forEach(name => view.on(name, (data) => emit(name, data)))
 
-        const onCommand = (cmd) => {
-            if (cmd.type === 'seek') view.seek(cmd.routeDistance)
-            else if (cmd.type === 'speed') view.setSpeed(cmd.speed)
-            else if (cmd.type === 'pause') view.setPaused(cmd.paused)
-        }
+        const onCommand = (cmd) => view.command(cmd)
         observer?.on('command', onCommand)
 
         const resize = () => view.resize(canvas.clientWidth, canvas.clientHeight)
@@ -53,12 +50,15 @@ export const WorldCanvas = ({ load, tier, observer, onEvent }) => {
         ro.observe(canvas)
         resize()
 
+        // ready for commands: the service answers with `init`
+        emit('mounted', {})
+
         return () => {
             observer?.off?.('command', onCommand)
             ro.disconnect()
             view.dispose()
         }
-    }, [load, tier, observer])
+    }, [load, observer])
 
     return <Canvas ref={canvasRef} />
 }

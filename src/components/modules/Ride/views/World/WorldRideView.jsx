@@ -51,13 +51,12 @@ const Status = styled.div`
  * @param {object} props.world        what to show: attribution, error
  * @param {string} [props.status]     one line about the state of the view (testing aid)
  * @param {function} props.load       reads a package file by its relative path
- * @param {string} [props.tier]
  * @param {object} [props.observer]   commands from the ride
  * @param {function} [props.onEvent]  events of the renderer
  */
-export const WorldRideView = ({ world, status, load, tier, observer, onEvent, visible = true, zIndex }) => (
+export const WorldRideView = ({ world, status, load, observer, onEvent, visible = true, zIndex }) => (
     <ViewArea className='world' zIndex={zIndex} style={{ display: visible ? 'block' : 'none' }}>
-        <WorldCanvas load={load} tier={tier} observer={observer} onEvent={onEvent} />
+        <WorldCanvas load={load} observer={observer} onEvent={onEvent} />
         {world?.error ? <ErrorText>{`3D world failed\n${world.error.message ?? ''}\n(${world.error.code})`}</ErrorText> : null}
         {status ? <Status>{status}</Status> : null}
         {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}

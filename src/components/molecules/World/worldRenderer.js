@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { readIndex, RideLine, pickTier, WorldError, toGl } from './orw'
-import { ChunkManager } from './chunks'
+import { RideLine, toGl } from './rideLine'
+import { ChunkStore } from './chunkStore'
 
 const EYE_HEIGHT = 1.4
 const FOV = 55
@@ -8,7 +8,6 @@ const LOOK_AHEAD = 8
 const SPEED_RAMP = 0.5          // s
 const PLAYBACK_INTERVAL = 250   // ms
 const STATS_INTERVAL = 10000    // ms
-const WAIT_MARGIN = 15          // m: the playhead stops this far before missing content
 
 // haze as in the ORW spec: 1 - exp(-d / distance), not three's squared default
 let fogPatched = false
@@ -30,9 +29,10 @@ const TIER_SETTINGS = {
 const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace)
 
 /**
- * Creates the 3D view of an ORW world on a canvas.
+ * Creates the 3D view of an ORW world on a canvas. The view only executes commands (see the world contract in
+ * incyclist-services): it does not read the package index, does not decide what to load and does not log.
  * @param {HTMLCanvasElement} canvas
- * @param {{ load: (path:string)=>Promise<ArrayBuffer>, tier?: 'high'|'mid'|'low', eyeHeight?: number, fov?: number }} opts
+ * @param {{ load: (path:string)=>Promise<ArrayBuffer>, fov?: number }} opts
  */
 export const createWorldRenderer = (canvas, opts) => {
     const handlers = {}
@@ -40,17 +40,18 @@ export const createWorldRenderer = (canvas, opts) => {
     const on = (name, cb) => { (handlers[name] = handlers[name] ?? []).push(cb) }
 
     const state = {
-        tier: opts.tier ?? 'high',
-        eye: opts.eyeHeight ?? EYE_HEIGHT,
+        tier: 'high',
+        eye: EYE_HEIGHT,
         s: 0,                 // playhead (route distance)
         targetSpeed: 0,
         speed: 0,
         paused: false,
         waiting: false,
         waitingSince: 0,
-        ready: false,
+        visible: false,       // scenery is shown only when services says so
+        limit: 0,             // end of the loaded content
+        initialized: false,
         disposed: false,
-        index: undefined,
         line: undefined,
         chunks: undefined,
         lastTs: 0,
@@ -170,13 +171,9 @@ export const createWorldRenderer = (canvas, opts) => {
             sky.position.copy(camera.position)
     }
 
-    const checkReady = () => {
-        const { loaded, total } = state.chunks.progress(state.s)
-        emit('loading', { loaded, total })
-        if (!state.ready && state.chunks.isStartReady(state.s)) {
-            state.ready = true
-            emit('ready')
-        }
+    const resume = (ts) => {
+        state.waiting = false
+        emit('resumed', { routeDistance: state.s, waitingMs: Math.round(ts - state.waitingSince) })
     }
 
     const frame = (ts) => {
@@ -196,12 +193,10 @@ export const createWorldRenderer = (canvas, opts) => {
         if (state.speed < 0.01)
             state.speed = 0
 
-        state.chunks.update(state.s)
-
-        if (state.ready) {
+        if (state.visible) {
             const next = state.s + state.speed * dt
-            // stop where loaded content ends
-            const blocked = !state.chunks.isReadyAt(Math.min(next + WAIT_MARGIN, state.line.to))
+            // stop where the loaded content ends
+            const blocked = next > state.limit
             if (blocked && state.speed > 0) {
                 if (!state.waiting) {
                     state.waiting = true
@@ -210,27 +205,21 @@ export const createWorldRenderer = (canvas, opts) => {
                 }
             }
             else {
-                state.waiting = false
+                if (state.waiting && !blocked)
+                    resume(ts)
                 state.s = next
             }
             if (state.s >= state.line.to) {
                 state.s = state.line.to
-                // reported once; the view stops at the end of the world
-                if (!state.endReported) {
-                    state.endReported = true
-                    emit('error', { code: 'out-of-coverage', message: 'end of the world reached' })
-                }
+                // the view stops at the end of the world
                 state.speed = 0
                 state.targetSpeed = 0
             }
         }
-        else {
-            checkReady()
-        }
 
         placeCamera(dt)
         // while the world is being built (start, or after a jump) nothing of it is drawn: no objects popping up
-        root.visible = state.ready && state.chunks.isReadyAt(state.s)
+        root.visible = state.visible && !state.waiting
         renderer.render(scene, camera)
 
         if (ts - state.lastPlayback > PLAYBACK_INTERVAL) {
@@ -254,57 +243,93 @@ export const createWorldRenderer = (canvas, opts) => {
         emit('stats', {
             fpsAvg: Math.round(1000 / avg),
             frameP95Ms: Math.round(sorted[Math.floor(sorted.length * 0.95)]),
-            tier: state.tier,
             memMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576),
             // diagnostics: what is actually drawn, and where
             canvas: `${c.clientWidth}x${c.clientHeight} buffer ${c.width}x${c.height}`,
             drawCalls: renderer.info.render.calls,
             triangles: renderer.info.render.triangles,
-            chunksLoaded: state.chunks?.loaded.size,
+            chunksLoaded: state.chunks?.size,
             routeDistance: Math.round(state.s),
             camera: [camera.position.x, camera.position.y, camera.position.z].map(v => Math.round(v)).join(',')
         })
     }
 
-    const start = async () => {
+    const init = (cmd) => {
         try {
-            const index = readIndex(await opts.load('world.json'))
-            const tier = pickTier(index, state.tier)
-            state.tier = tier
-            state.index = index
-            state.line = new RideLine(await opts.load(index.path.url), index.path)
+            state.tier = cmd.tier
+            state.eye = cmd.eyeHeight ?? EYE_HEIGHT
+            reset()
+            state.line = new RideLine(cmd.rideLine)
             applyTier()
-            applyEnvironment(index.environment)
-
-            state.s = state.line.from
-            state.chunks = new ChunkManager({
-                load: opts.load, index, tier, group: root,
-                onChunk: (c) => emit('chunk', c),
-                onFailed: (chunk, err) => emit('error', { code: 'chunk-failed', message: `${chunk.url}: ${err?.message}` })
+            applyEnvironment(cmd.environment)
+            state.s = cmd.routeDistance ?? state.line.from
+            state.limit = state.s
+            state.chunks = new ChunkStore({
+                load: opts.load, group: root,
+                onLoaded: (c) => emit('loaded', c),
+                onFailed: (c) => emit('failed', c),
+                onFreed: (c) => emit('freed', c)
             })
+            state.initialized = true
             state.lastTs = 0
-            requestAnimationFrame(frame)
+            emit('initialized', {})
+            if (!state.running) {
+                state.running = true
+                requestAnimationFrame(frame)
+            }
         }
         catch (err) {
-            emit('error', { code: err instanceof WorldError ? err.code : 'load-failed', message: err?.message ?? String(err) })
+            emit('error', { code: 'renderer-error', message: err?.message ?? String(err) })
         }
     }
 
+    // (re)initialisation: everything of an earlier init goes
+    const reset = () => {
+        state.chunks?.dispose()
+        state.chunks = undefined
+        state.line = undefined
+        state.visible = false
+        state.waiting = false
+        state.speed = 0
+        state.targetSpeed = 0
+        root.visible = false
+        if (sky) {
+            scene.remove(sky)
+            sky.geometry.dispose()
+            sky.material.dispose()
+            sky = undefined
+        }
+        lookTarget.set(0, 0, 0)
+    }
+
     const view = {
+        /** executes one command of the world contract */
+        command(cmd) {
+            if (state.disposed)
+                return
+            switch (cmd.type) {
+                case 'init': return init(cmd)
+                case 'load': return state.chunks?.add(cmd)
+                case 'free': return state.chunks?.free(cmd.id)
+                case 'limit': state.limit = cmd.routeDistance; return
+                case 'seek': return view.seek(cmd.routeDistance)
+                case 'speed': state.targetSpeed = Math.max(0, cmd.speed); return
+                case 'pause': state.paused = !!cmd.paused; return
+                case 'visible': state.visible = !!cmd.visible; return
+                case 'tier': return view.setTier(cmd.tier)
+            }
+        },
         seek(routeDistance) {
             if (!state.line)
                 return
             state.s = Math.min(Math.max(routeDistance, state.line.from), state.line.to)
-            state.endReported = false
             lookTarget.set(0, 0, 0)
             emit('playback', { routeDistance: state.s, speed: state.speed, ts: Date.now() })
         },
-        setSpeed(metresPerSecond) { state.targetSpeed = Math.max(0, metresPerSecond) },
-        setPaused(paused) { state.paused = !!paused },
         setTier(tier) {
-            if (!state.index || tier === state.tier)
+            if (!state.initialized || tier === state.tier)
                 return
-            // only the settings; the chunks of the running tier stay (a tier switch of the content is a later step)
+            // only the settings; the content of the running tier stays (a tier switch of the content is a later step)
             state.tier = tier
             applyTier()
         },
@@ -312,9 +337,6 @@ export const createWorldRenderer = (canvas, opts) => {
             renderer.setSize(width, height, false)
             camera.aspect = width / Math.max(height, 1)
             camera.updateProjectionMatrix()
-        },
-        getInfo() {
-            return { index: state.index, tier: state.tier, routeDistance: state.s, ready: state.ready, waiting: state.waiting }
         },
         dispose() {
             state.disposed = true
@@ -330,9 +352,8 @@ export const createWorldRenderer = (canvas, opts) => {
         e.preventDefault()
         if (state.disposed)
             return
-        emit('error', { code: 'renderer-error', message: 'WebGL context lost' })
+        emit('error', { code: 'context-lost', message: 'WebGL context lost' })
     })
 
-    start()
     return view
 }
