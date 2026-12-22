@@ -57,7 +57,7 @@ const Status = styled.div`
 export const WorldRideView = ({ world, status, load, observer, onEvent, visible = true, zIndex }) => (
     <ViewArea className='world' zIndex={zIndex} style={{ display: visible ? 'block' : 'none' }}>
         <WorldCanvas load={load} observer={observer} onEvent={onEvent} />
-        {world?.error ? <ErrorText>{`3D world failed\n${world.error.message ?? ''}\n(${world.error.code})`}</ErrorText> : null}
+        {world?.error ? <ErrorText>{`3D world not available\n${world.error.message ?? ''}`}</ErrorText> : null}
         {status ? <Status>{status}</Status> : null}
         {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}
     </ViewArea>

@@ -15,9 +15,9 @@ describe('WorldRideView', () => {
     })
 
     test('shows an error openly', () => {
-        render(<WorldRideView world={{ error: { code: 'load-failed', message: '404 world.json' } }} />)
-        expect(screen.getByText(/3D world failed/).textContent).toContain('404 world.json')
-        expect(screen.getByText(/3D world failed/).textContent).toContain('load-failed')
+        render(<WorldRideView world={{ error: { code: 'load-failed', message: 'The files of this 3D world were not found.' } }} />)
+        expect(screen.getByText(/3D world not available/).textContent).toContain('were not found')
+        expect(screen.getByText(/3D world not available/).textContent).not.toContain('load-failed')
     })
 
     test('hidden when not visible', () => {

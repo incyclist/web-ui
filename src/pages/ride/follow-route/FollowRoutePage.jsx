@@ -15,7 +15,7 @@ import { PrevRides } from "../../../components/modules/Ride/lists/PreviousRides"
 import { ShiftingControl } from "../../../components/modules/shifting/control";
 
 
-const worldMessage = (world) => world?.error ? `3D world: ${world.error.message ?? world.error.code}` : ''
+const worldMessage = (world) => world?.error ? (world.error.message ?? '3D world not available') : ''
 
 export const PAGE_ID = 'Ride'
 const CAMERA_SOUND = 'sounds/camera-shutter.mp3';
