@@ -38,9 +38,11 @@ export class ChunkStore {
         let paths = []
         try {
             const buffer = await this.load(cmd.url)
+            const tRead = performance.now()
             paths = glbImageUris(buffer).map(uri => normalize(dirOf(cmd.url) + uri))
             paths.forEach(p => this.retain(p))
-            const gltf = await this.parse(buffer, cmd.url, paths)
+            const { gltf, tTextures } = await this.parse(buffer, cmd.url, paths)
+            const tParsed = performance.now()
 
             // freed (or disposed) while it was loading
             if (this.disposed || !this.pending.has(cmd.id)) {
@@ -63,7 +65,10 @@ export class ChunkStore {
             if (cmd.ranges)
                 object.visible = false   // shown by showAt()
             this.pending.delete(cmd.id)
-            this.onLoaded?.({ id: cmd.id, bytes: buffer.byteLength + this.textureBytes(paths), ms: Math.round(performance.now() - t0) })
+            this.onLoaded?.({
+                id: cmd.id, bytes: buffer.byteLength + this.newTextureBytes(paths), ms: Math.round(tParsed - t0),
+                readMs: Math.round(tRead - t0), textureMs: Math.round(tTextures - tRead), parseMs: Math.round(tParsed - tTextures)
+            })
         }
         catch (err) {
             this.release(paths)
@@ -93,6 +98,7 @@ export class ChunkStore {
         // textures are referenced relative to the chunk. Read the files through `load` first, then let three
         // resolve the references to blob URLs synchronously.
         await Promise.all(paths.map(p => this.textures.get(p).file))
+        const tTextures = performance.now()
 
         const dir = dirOf(url)
         const manager = new THREE.LoadingManager()
@@ -121,7 +127,8 @@ export class ChunkStore {
                 return entry.texture
             }
         }))
-        return new Promise((resolve, reject) => loader.parse(buffer, PKG + dir, resolve, reject))
+        const gltf = await new Promise((resolve, reject) => loader.parse(buffer, PKG + dir, resolve, reject))
+        return { gltf, tTextures }
     }
 
     /** shared textures are fetched once and reference counted: they go away with the last chunk using them */
@@ -167,8 +174,15 @@ export class ChunkStore {
         }
     }
 
-    textureBytes(paths) {
-        return paths.reduce((sum, p) => sum + (this.textures.get(p)?.bytes ?? 0), 0)
+    /** bytes of texture files that were fetched for this chunk: a file shared with an earlier chunk is counted once */
+    newTextureBytes(paths) {
+        return paths.reduce((sum, p) => {
+            const e = this.textures.get(p)
+            if (!e || e.counted)
+                return sum
+            e.counted = true
+            return sum + e.bytes
+        }, 0)
     }
 
     /** the look settings that glTF cannot express: leaves, cut-outs, ground markings */
