@@ -1,8 +1,16 @@
-// Logs every visible stop of the picture. The player events (waiting, stalled) only tell when it runs
+// Logs the stops of the picture. The player events (waiting, stalled) only tell when it runs
 // out of data, but the picture can also stop for other reasons - and too shortly to be seen elsewhere.
+//
+// The callback of this monitor also runs late if the application is busy, while the picture keeps playing
+// (95% of the gaps in the first field data). Such a gap is only logged if it is long enough to be a stall
+// of the application itself.
 
 /** a longer time between two frames is visible to the rider */
 export const MIN_GAP_MS = 250
+/** a late callback, while the video kept playing, is logged from this length */
+export const MIN_LATE_GAP_MS = 1000
+/** the picture counts as stopped, if the video advanced less than this share of the expected time */
+const STOPPED_BELOW = 0.5
 /** below this rate the frames are that far apart anyway */
 const MIN_RATE = 0.3
 // A rider on a slow machine can have hundreds of stops: the log gets a limited number per minute,
@@ -59,15 +67,20 @@ export const createFrameGapMonitor = ({ video, log, getContext = () => ({}) }) =
         const active = !video.paused && !video.seeking && video.playbackRate >= MIN_RATE && !globalThis.document?.hidden
         const gapMs = last ? now - last.now : 0
 
-        if (active && gapMs > MIN_GAP_MS && !isLimited(now)) {
+        const videoAdvancedMs = last ? Math.round((frame.mediaTime - last.mediaTime) * 1000) : 0
+        const pictureStopped = videoAdvancedMs < STOPPED_BELOW * gapMs * video.playbackRate
+        const relevant = gapMs > MIN_GAP_MS && (pictureStopped || gapMs >= MIN_LATE_GAP_MS)
+
+        if (active && relevant && !isLimited(now)) {
             const skippedBefore = skipped
             skipped = 0
             logged.push(now)
             log({
                 message: 'video frame gap',
+                picture: pictureStopped ? 'stopped' : 'playing',
                 gapMs: Math.round(gapMs),
                 videoTime: video.currentTime,
-                videoAdvancedMs: Math.round((frame.mediaTime - last.mediaTime) * 1000),
+                videoAdvancedMs,
                 framesPresented: frame.presentedFrames - last.presentedFrames,
                 rate: video.playbackRate,
                 readyState: video.readyState,
