@@ -65,13 +65,8 @@ const skyFragment = (mirror) => `uniform sampler2D map; uniform vec3 h; uniform 
     ${mirror ? '' : '#include <tonemapping_fragment>\n#include <colorspace_fragment>'} }`
 
 const ANISOTROPY = { high: 8, mid: 4, low: 1 }
-const GOVERNOR_INTERVAL = 1000   // ms
-const GOVERNOR_WARMUP = 5000     // ms after the first frame with scenery
 const HITCH_MS = 50              // a frame that takes longer is a visible hitch
 const STALL_MS = 100             // a frame that takes longer is a stall
-const GOVERNOR_LOW = 40          // fps: lower the pixel ratio below this
-const GOVERNOR_HIGH = 57         // fps: raise it again above this
-const GOVERNOR_MIN = 0.6
 
 const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace)
 
@@ -138,7 +133,7 @@ export const createWorldRenderer = (canvas, opts) => {
     const applyTier = () => {
         const t = TIER_SETTINGS[state.tier] ?? TIER_SETTINGS.high
         state.maxRatio = Math.min(window.devicePixelRatio || 1, t.pixelRatio)
-        state.ratio = Math.min(state.ratio ?? state.maxRatio, state.maxRatio)
+        state.ratio = state.maxRatio
         renderer.setPixelRatio(state.ratio)
         renderer.shadowMap.enabled = t.shadows
         sun.castShadow = t.shadows
@@ -260,40 +255,6 @@ export const createWorldRenderer = (canvas, opts) => {
             sky.position.copy(camera.position)
     }
 
-    // a computer that cannot keep up gets a coarser picture instead of a jerky one (as in the reference viewer):
-    // two seconds in a row below 40 fps: -20 % (not below 0.6); 13 seconds above 57 fps: +15 % (up to the cap of the tier)
-    const gov = { since: 0, frames: 0, slow: 0, quick: 0 }
-    const governor = (ts, dt) => {
-        if (opts.governor === false)
-            return
-        if (!gov.since)
-            gov.since = ts
-        if (dt > 0)
-            gov.frames++
-        if (ts - gov.since < GOVERNOR_INTERVAL)
-            return
-        const fps = gov.frames * 1000 / (ts - gov.since)
-        gov.since = ts
-        gov.frames = 0
-        // the first seconds after the scenery appears are distorted by the upload of geometry and textures
-        if (!state.visible || state.paused || !state.firstFrame || ts - state.firstFrameTs < GOVERNOR_WARMUP)
-            return
-        gov.slow = fps < GOVERNOR_LOW ? gov.slow + 1 : 0
-        gov.quick = fps > GOVERNOR_HIGH ? gov.quick + 1 : 0
-        let ratio = state.ratio
-        if (gov.slow > 1)
-            ratio = Math.max(GOVERNOR_MIN, ratio * 0.8)
-        else if (gov.quick > 12)
-            ratio = Math.min(state.maxRatio, ratio * 1.15)
-        if (ratio !== state.ratio) {
-            state.ratio = ratio
-            gov.slow = gov.quick = 0
-            renderer.setPixelRatio(ratio)
-            renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
-            emit('pixelRatio', { ratio })
-        }
-    }
-
     // stutter: frames that took long while the scenery was shown and the ride was running
     const stutter = { hitches: 0, stalls: 0, worstMs: 0, withChunk: 0 }
     const stutterTotal = { hitches: 0, stalls: 0, worstMs: 0, withChunk: 0, frames: 0 }
@@ -345,7 +306,6 @@ export const createWorldRenderer = (canvas, opts) => {
         const dt = Math.min((ts - (state.lastTs || ts)) / 1000, 0.25)
         state.lastTs = ts
         state.frames.push(dt * 1000)
-        governor(ts, dt)
         if (state.visible && state.firstFrame && !state.paused && !state.waiting)
             countStutter(ts, dt * 1000)
         emitHud(ts)
@@ -383,9 +343,12 @@ export const createWorldRenderer = (canvas, opts) => {
 
         placeCamera(dt)
         // while the world is being built (start, or after a jump) nothing of it is drawn: no objects popping up
-        root.visible = state.visible && !state.waiting
-        // the first frame with scenery includes the upload of geometry and textures to the GPU
-        const tRender = root.visible && !state.firstFrame ? performance.now() : 0
+        // A new chunk is drawn once while the scenery is still hidden (the canvas is not shown yet): geometry and
+        // textures are uploaded to the GPU now, so that the first visible frame does not stall.
+        const warmUp = !state.visible && state.warmUp
+        state.warmUp = false
+        root.visible = warmUp || (state.visible && !state.waiting)
+        const tRender = state.visible && root.visible && !state.firstFrame ? performance.now() : 0
         renderer.render(scene, camera)
         if (tRender) {
             state.firstFrame = true
@@ -455,7 +418,7 @@ export const createWorldRenderer = (canvas, opts) => {
                 load: opts.load, group: root,
                 anisotropy: Math.min(ANISOTROPY[state.tier] ?? 1, renderer.capabilities.getMaxAnisotropy()),
                 onFetched: (c) => emit('fetched', c),
-                onLoaded: (c) => { state.lastChunkTs = performance.now(); emit('loaded', c) },
+                onLoaded: (c) => { state.lastChunkTs = performance.now(); state.warmUp = true; emit('loaded', c) },
                 onFailed: (c) => emit('failed', c),
                 onFreed: (c) => emit('freed', c)
             })
@@ -506,7 +469,6 @@ export const createWorldRenderer = (canvas, opts) => {
                 case 'speed': state.targetSpeed = Math.max(0, cmd.speed); return
                 case 'pause': state.paused = !!cmd.paused; return
                 case 'visible': state.visible = !!cmd.visible; return
-                case 'tier': return view.setTier(cmd.tier)
             }
         },
         seek(routeDistance) {
@@ -516,13 +478,8 @@ export const createWorldRenderer = (canvas, opts) => {
             lookTarget.set(0, 0, 0)
             emit('playback', { routeDistance: state.s, speed: state.speed, ts: Date.now() })
         },
-        setTier(tier) {
-            if (!state.initialized || tier === state.tier)
-                return
-            // only the settings; the content of the running tier stays (a tier switch of the content is a later step)
-            state.tier = tier
-            applyTier()
-        },
+        /** name of the graphics adapter (a real GPU or software rendering) */
+        gpu: () => gpuName(),
         resize(width, height) {
             renderer.setSize(width, height, false)
             camera.aspect = width / Math.max(height, 1)
