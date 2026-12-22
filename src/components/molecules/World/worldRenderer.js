@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { RideLine, toGl } from './rideLine'
 import { ChunkStore } from './chunkStore'
-import skyUrl from './assets/sky.jpg'
 
 const EYE_HEIGHT = 1.4
 const FOV = 55
@@ -45,9 +44,11 @@ const patchToneMapping = () => {
 
 // a photographed sky (Poly Haven kloofendal_48d_partly_cloudy_puresky, CC0): half a panorama, the sun in its middle.
 // It is seen, mirrored, and lights the scene. Loaded once.
+// static picture in public/images, referenced like the other images
+const SKY_URL = 'images/world-sky.jpg'
 let skyTexture
 const loadSky = () => {
-    skyTexture = skyTexture ?? new THREE.TextureLoader().loadAsync(skyUrl).then(t => {
+    skyTexture = skyTexture ?? new THREE.TextureLoader().loadAsync(SKY_URL).then(t => {
         Object.assign(t, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, anisotropy: 8, minFilter: THREE.LinearFilter, generateMipmaps: false })
         return t
     })
