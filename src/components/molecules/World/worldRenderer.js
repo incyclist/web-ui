@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RideLine, toGl } from './rideLine'
 import { ChunkStore } from './chunkStore'
+import skyUrl from './assets/sky.jpg'
 
 const EYE_HEIGHT = 1.4
 const FOV = 55
@@ -41,6 +42,26 @@ const patchToneMapping = () => {
         'vec3 CustomToneMapping( vec3 color ) { vec3 c = pow(AgXToneMapping(color), vec3(1.22)) * 1.16; ' +
         'return clamp(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.22), 0.0, 1.0); }')
 }
+
+// a photographed sky (Poly Haven kloofendal_48d_partly_cloudy_puresky, CC0): half a panorama, the sun in its middle.
+// It is seen, mirrored, and lights the scene. Loaded once.
+let skyTexture
+const loadSky = () => {
+    skyTexture = skyTexture ?? new THREE.TextureLoader().loadAsync(skyUrl).then(t => {
+        Object.assign(t, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, anisotropy: 8, minFilter: THREE.LinearFilter, generateMipmaps: false })
+        return t
+    })
+    return skyTexture
+}
+
+const SKY_VERTEX = 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
+const skyFragment = (mirror) => `uniform sampler2D map; uniform vec3 h; uniform float turn; varying vec3 p;
+    void main() { vec3 d = normalize(p); float e = asin(clamp(d.y, -1.0, 1.0)), deg = degrees(e);
+    vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5 - turn, clamp(e / 1.5707963, 0.004, 0.999));
+    vec3 c = textureGrad(map, uv, vec2(0.0), vec2(0.0)).rgb * 2.0; c = mix(c, h, ${mirror ? '0.0' : '0.92 * exp(-max(deg, 0.0) / 2.2)'});
+    ${mirror ? 'c = mix(vec3(0.24, 0.235, 0.205), c, smoothstep(-1.0, 1.5, deg));' : ''}
+    gl_FragColor = vec4(c, 1.0);
+    ${mirror ? '' : '#include <tonemapping_fragment>\n#include <colorspace_fragment>'} }`
 
 const ANISOTROPY = { high: 8, mid: 4, low: 1 }
 const GOVERNOR_INTERVAL = 2000   // ms
@@ -101,7 +122,7 @@ export const createWorldRenderer = (canvas, opts) => {
     scene.add(root)
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x666655, 1.0)
-    const sun = new THREE.DirectionalLight(0xffefd4, 3.0)
+    const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.94, 0.83), 3.0)
     scene.add(hemi, sun, sun.target)
 
     let sky
@@ -127,7 +148,38 @@ export const createWorldRenderer = (canvas, opts) => {
         }
     }
 
+    // replaces the drawn sky as soon as the picture is there (it stays if the picture cannot be loaded)
+    const applyPhotoSky = async (mesh, haze, azimuth) => {
+        try {
+            const map = await loadSky()
+            if (state.disposed || sky !== mesh)
+                return
+            const uniforms = { map: { value: map }, h: { value: new THREE.Vector3(haze.r, haze.g, haze.b) }, turn: { value: azimuth / (2 * Math.PI) } }
+            mesh.material.dispose()
+            mesh.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms, vertexShader: SKY_VERTEX, fragmentShader: skyFragment(false) })
+
+            // light of the sky: the picture as environment map, ground below the horizon; no hemisphere light then
+            const s = new THREE.Scene()
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32),
+                new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms, vertexShader: SKY_VERTEX, fragmentShader: skyFragment(true) }))
+            s.add(dome)
+            const pmrem = new THREE.PMREMGenerator(renderer)
+            scene.environment?.dispose()
+            scene.environment = pmrem.fromScene(s, 0, 0.1, 50).texture
+            pmrem.dispose()
+            dome.geometry.dispose()
+            dome.material.dispose()
+            hemi.intensity = 0
+        }
+        catch (err) {
+            console.warn('world: photographed sky not available, drawn sky is used', err)
+        }
+    }
+
     const applyEnvironment = (env) => {
+        hemi.intensity = 1.0
+        scene.environment?.dispose()
+        scene.environment = null
         // intensity as in the reference viewer: 1.35 * pi / sin(elevation)
         const elevation = THREE.MathUtils.degToRad(env?.sun?.elevation ?? 55)
         sun.intensity = 1.35 * Math.PI / Math.max(Math.sin(elevation), 0.2)
@@ -169,6 +221,8 @@ export const createWorldRenderer = (canvas, opts) => {
         sky = new THREE.Mesh(geo, mat)
         sky.renderOrder = -1
         scene.add(sky)
+
+        applyPhotoSky(sky, haze, THREE.MathUtils.degToRad(env?.sun?.azimuth ?? 0))
     }
 
     const placeCamera = (dt) => {
@@ -402,6 +456,7 @@ export const createWorldRenderer = (canvas, opts) => {
             state.chunks?.dispose()
             sky?.geometry.dispose()
             sky?.material.dispose()
+            scene.environment?.dispose()
             renderer.dispose()
         },
         on
