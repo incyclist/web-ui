@@ -66,6 +66,7 @@ const skyFragment = (mirror) => `uniform sampler2D map; uniform vec3 h; uniform 
 
 const ANISOTROPY = { high: 8, mid: 4, low: 1 }
 const GOVERNOR_INTERVAL = 1000   // ms
+const GOVERNOR_WARMUP = 5000     // ms after the first frame with scenery
 const HITCH_MS = 50              // a frame that takes longer is a visible hitch
 const STALL_MS = 100             // a frame that takes longer is a stall
 const GOVERNOR_LOW = 40          // fps: lower the pixel ratio below this
@@ -98,6 +99,7 @@ export const createWorldRenderer = (canvas, opts) => {
         limit: 0,             // end of the loaded content
         initialized: false,
         lastChunkTs: 0,
+        firstFrameTs: 0,
         disposed: false,
         line: undefined,
         chunks: undefined,
@@ -262,6 +264,8 @@ export const createWorldRenderer = (canvas, opts) => {
     // two seconds in a row below 40 fps: -20 % (not below 0.6); 13 seconds above 57 fps: +15 % (up to the cap of the tier)
     const gov = { since: 0, frames: 0, slow: 0, quick: 0 }
     const governor = (ts, dt) => {
+        if (opts.governor === false)
+            return
         if (!gov.since)
             gov.since = ts
         if (dt > 0)
@@ -271,7 +275,8 @@ export const createWorldRenderer = (canvas, opts) => {
         const fps = gov.frames * 1000 / (ts - gov.since)
         gov.since = ts
         gov.frames = 0
-        if (!state.visible || state.paused)
+        // the first seconds after the scenery appears are distorted by the upload of geometry and textures
+        if (!state.visible || state.paused || !state.firstFrame || ts - state.firstFrameTs < GOVERNOR_WARMUP)
             return
         gov.slow = fps < GOVERNOR_LOW ? gov.slow + 1 : 0
         gov.quick = fps > GOVERNOR_HIGH ? gov.quick + 1 : 0
@@ -384,6 +389,7 @@ export const createWorldRenderer = (canvas, opts) => {
         renderer.render(scene, camera)
         if (tRender) {
             state.firstFrame = true
+            state.firstFrameTs = performance.now()
             emit('firstFrame', { ms: performance.now() - tRender })
         }
 
@@ -423,6 +429,18 @@ export const createWorldRenderer = (canvas, opts) => {
         })
     }
 
+    // the adapter name tells a real GPU from software rendering (which is slow whatever the tier)
+    const gpuName = () => {
+        try {
+            const gl = renderer.getContext()
+            const ext = gl.getExtension('WEBGL_debug_renderer_info')
+            return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+        }
+        catch {
+            return undefined
+        }
+    }
+
     const init = (cmd) => {
         try {
             state.tier = cmd.tier
@@ -443,7 +461,7 @@ export const createWorldRenderer = (canvas, opts) => {
             })
             state.initialized = true
             state.lastTs = 0
-            emit('initialized', {})
+            emit('initialized', { gpu: gpuName() })
             if (!state.running) {
                 state.running = true
                 requestAnimationFrame(frame)

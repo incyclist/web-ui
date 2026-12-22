@@ -40,7 +40,7 @@ const Stats = styled.div`
  */
 export const WorldRideView = ({ world, status, load, observer, onEvent, visible = true, shown = true, zIndex }) => (
     <ViewArea className='world' zIndex={zIndex} style={{ display: visible ? 'block' : 'none' }}>
-        <WorldCanvas load={load} observer={observer} onEvent={onEvent} hidden={!shown} />
+        <WorldCanvas load={load} observer={observer} onEvent={onEvent} hidden={!shown} governor={world?.governor !== false} />
         {world?.showStats && status ? <Stats>{status}</Stats> : null}
     </ViewArea>
 )

@@ -15,12 +15,13 @@ const EVENTS = ['initialized', 'fetched', 'firstFrame', 'loaded', 'failed', 'fre
  * events back; it does not interpret the world.
  *
  * @param {(path:string)=>Promise<ArrayBuffer>} props.load  returns a package file by its path relative to the package root
+ * @param {boolean} [props.governor] false: the pixel ratio stays at the cap of the tier (testing)
  * @param {boolean} [props.hidden]   not drawn on screen (the view behind it shows through)
  * @param {object} [props.observer]   commands from the ride service: `command` events (see the world contract in incyclist-services)
  * @param {(event:string, data?:any)=>void} [props.onEvent] events of the renderer: mounted, initialized, loaded, failed, freed,
  *        playback, waiting, resumed, stats, error
  */
-export const WorldCanvas = ({ load, observer, onEvent, hidden = false }) => {
+export const WorldCanvas = ({ load, observer, onEvent, hidden = false, governor = true }) => {
     const canvasRef = useRef(null)
     const onEventRef = useRef(onEvent)
     onEventRef.current = onEvent
@@ -34,7 +35,7 @@ export const WorldCanvas = ({ load, observer, onEvent, hidden = false }) => {
 
         let view
         try {
-            view = createWorldRenderer(canvas, { load })
+            view = createWorldRenderer(canvas, { load, governor })
         }
         catch (err) {
             emit('error', { code: 'no-webgl2', message: err.message })
@@ -59,7 +60,7 @@ export const WorldCanvas = ({ load, observer, onEvent, hidden = false }) => {
             ro.disconnect()
             view.dispose()
         }
-    }, [load, observer])
+    }, [load, observer, governor])
 
     // hidden (not removed): the canvas keeps its size and the renderer keeps working while the world is made ready
     return <Canvas ref={canvasRef} style={{ visibility: hidden ? 'hidden' : 'visible' }} />
