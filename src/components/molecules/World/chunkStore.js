@@ -12,7 +12,8 @@ const PKG = 'orw://pkg/'
  * `load(path)` returns the bytes of a package file by its path relative to the package root.
  */
 export class ChunkStore {
-    constructor({ load, group, onLoaded, onFailed, onFreed }) {
+    constructor({ load, group, onLoaded, onFailed, onFreed, anisotropy = 1 }) {
+        this.anisotropy = anisotropy
         this.load = load
         this.group = group
         this.onLoaded = onLoaded
@@ -48,6 +49,7 @@ export class ChunkStore {
                 return
             }
             const object = gltf.scene
+            this.applyLook(object)
             const [x, y, z] = toGl(...cmd.offset)
             object.position.set(x, y, z)
             object.traverse(o => {
@@ -57,7 +59,9 @@ export class ChunkStore {
                 }
             })
             this.group.add(object)
-            this.chunks.set(cmd.id, { object, paths })
+            this.chunks.set(cmd.id, { object, paths, ranges: cmd.ranges })
+            if (cmd.ranges)
+                object.visible = false   // shown by showAt()
             this.pending.delete(cmd.id)
             this.onLoaded?.({ id: cmd.id, bytes: buffer.byteLength + this.textureBytes(paths), ms: Math.round(performance.now() - t0) })
         }
@@ -86,24 +90,47 @@ export class ChunkStore {
     }
 
     async parse(buffer, url, paths) {
-        // textures are referenced relative to the chunk. Read them through `load` first, then let three
+        // textures are referenced relative to the chunk. Read the files through `load` first, then let three
         // resolve the references to blob URLs synchronously.
-        await Promise.all(paths.map(p => this.textures.get(p).promise))
+        await Promise.all(paths.map(p => this.textures.get(p).file))
 
+        const dir = dirOf(url)
         const manager = new THREE.LoadingManager()
         manager.setURLModifier((u) => u.startsWith(PKG) ? (this.textures.get(normalize(u.substring(PKG.length)))?.url ?? u) : u)
         const loader = new GLTFLoader(manager)
         loader.setMeshoptDecoder(MeshoptDecoder)
-        return new Promise((resolve, reject) => loader.parse(buffer, PKG + dirOf(url), resolve, reject))
+
+        // All chunks name the same texture files, but GLTFLoader makes a new texture (and GPU upload) per chunk.
+        // Textures are shared by file: one per file, disposed with the last chunk that uses it.
+        loader.register((parser) => ({
+            name: 'orw-shared-textures',
+            loadTexture: (i) => {
+                const source = parser.json.textures?.[i]?.source
+                const uri = parser.json.images?.[source]?.uri
+                if (!uri || uri.startsWith('data:'))
+                    return null
+                const entry = this.textures.get(normalize(dir + uri))
+                if (!entry)
+                    return null
+                const path = normalize(dir + uri)
+                entry.texture = entry.texture ?? parser.loadTextureImage(i, source, parser.textureLoader).then(t => {
+                    t.anisotropy = this.anisotropy    // glTF cannot express it; without it roads and walls blur a few metres ahead
+                    t.userData.orwPath = path
+                    return t
+                })
+                return entry.texture
+            }
+        }))
+        return new Promise((resolve, reject) => loader.parse(buffer, PKG + dir, resolve, reject))
     }
 
-    /** shared textures are fetched once and reference counted: the blob URL goes away with the last chunk using it */
+    /** shared textures are fetched once and reference counted: they go away with the last chunk using them */
     retain(path) {
         let entry = this.textures.get(path)
         if (!entry) {
             entry = { refs: 0, bytes: 0 }
             this.textures.set(path, entry)
-            entry.promise = this.load(path).then(buf => {
+            entry.file = this.load(path).then(buf => {
                 entry.bytes = buf.byteLength
                 entry.url = URL.createObjectURL(new Blob([buf], { type: mimeOf(path) }))
             }).catch(err => {
@@ -120,11 +147,23 @@ export class ChunkStore {
             const entry = this.textures.get(p)
             if (!entry)
                 continue
-            if (--entry.refs <= 0) {
-                if (entry.url)
-                    URL.revokeObjectURL(entry.url)
-                this.textures.delete(p)
-            }
+            if (--entry.refs <= 0)
+                this.dropTexture(p, entry)
+        }
+    }
+
+    dropTexture(path, entry) {
+        this.textures.delete(path)
+        entry.texture?.then(t => t.dispose(), () => {})
+        if (entry.url)
+            URL.revokeObjectURL(entry.url)
+    }
+
+    /** chunks with load ranges are shown only while the playhead is inside one of them */
+    showAt(s) {
+        for (const { object, ranges } of this.chunks.values()) {
+            if (ranges)
+                object.visible = ranges.some(([a, b]) => s >= a && s < b)
         }
     }
 
@@ -132,15 +171,36 @@ export class ChunkStore {
         return paths.reduce((sum, p) => sum + (this.textures.get(p)?.bytes ?? 0), 0)
     }
 
-    /** geometry, materials AND the textures of the materials (they are created per chunk by the loader) */
+    /** the look settings that glTF cannot express: leaves, cut-outs, ground markings */
+    applyLook(object) {
+        const feature = (o) => o.userData?.gltfExtensions?.ORW_feature
+        object.traverse(o => {
+            if (!o.isMesh)
+                return
+            const translucency = feature(o)?.translucency ?? feature(o.parent ?? o)?.translucency
+            const mats = Array.isArray(o.material) ? o.material : [o.material]
+            o.material = Array.isArray(o.material) ? mats.map(m => this.lookOf(m, translucency)) : this.lookOf(mats[0], translucency)
+
+            // cracks, manholes: lie just above the road, drawn after the opaque surfaces, no shadow
+            if (mats.some(m => m?.map?.userData?.orwPath?.includes('wear'))) {
+                o.castShadow = false
+                o.renderOrder = 1
+            }
+        })
+    }
+
+    lookOf(m, translucency) {
+        if (m.alphaTest > 0)
+            m.alphaToCoverage = true
+        return translucency === undefined ? m : leafy(m, translucency)
+    }
+
+    /** geometry and materials; the textures are shared and go with the last chunk that uses them (release) */
     disposeObject(object) {
         object.traverse(o => {
             o.geometry?.dispose()
             const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
-            mats.forEach(m => {
-                Object.values(m).forEach(v => { if (v?.isTexture) v.dispose() })
-                m.dispose()
-            })
+            mats.forEach(m => m.dispose())
         })
     }
 
@@ -149,9 +209,8 @@ export class ChunkStore {
         this.pending.clear()
         for (const id of [...this.chunks.keys()])
             this.free(id)
-        for (const e of this.textures.values())
-            if (e.url) URL.revokeObjectURL(e.url)
-        this.textures.clear()
+        for (const [p, e] of [...this.textures])
+            this.dropTexture(p, e)
     }
 }
 
@@ -176,3 +235,34 @@ export const normalize = (path) => {
 }
 
 const mimeOf = (path) => path.endsWith('.png') ? 'image/png' : path.endsWith('.ktx2') ? 'image/ktx2' : 'image/jpeg'
+
+/**
+ * Leaves (nodes with ORW_feature.translucency): partial coverage instead of a hard cut, cards seen on edge fade out,
+ * normals are not flipped on back faces, light shines through.
+ * The replacements depend on the text of the three.js shader chunks; `swap` warns when one does not match any more.
+ */
+const swap = (name, chunk, from, to) => {
+    if (!chunk.includes(from))
+        console.warn(`world: shader chunk ${name} changed, leaf look is not applied`)
+    return chunk.replace(from, to)
+}
+
+const leafy = (material, t) => {
+    const m = material.clone()
+    m.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader
+            .replace('#include <normal_fragment_begin>',
+                swap('normal_fragment_begin', THREE.ShaderChunk.normal_fragment_begin, 'gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+            .replace('#include <map_fragment>',
+                swap('map_fragment', THREE.ShaderChunk.map_fragment, 'texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.8 )'))
+            .replace('#include <alphatest_fragment>', `
+                vec3 cardN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+                diffuseColor.a = smoothstep(0.12, 0.8, diffuseColor.a) * smoothstep(0.04, 0.24, abs(dot(cardN, normalize(vViewPosition))));
+                if (diffuseColor.a < 0.1) discard;`)
+            .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+                reflectedLight.directSpecular *= 0.15;
+                reflectedLight.indirectDiffuse += diffuseColor.rgb * ${(0.8 * t).toFixed(3)};`)
+    }
+    m.customProgramCacheKey = () => 'leafy' + t
+    return m
+}

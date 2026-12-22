@@ -26,6 +26,29 @@ const TIER_SETTINGS = {
     low: { shadowMap: 0, shadowRange: 0, pixelRatio: 1.0, shadows: false }
 }
 
+// camera-like tone mapping: AgX, a little contrast and colour (replaces ACES)
+let toneMappingPatched = false
+const patchToneMapping = () => {
+    if (toneMappingPatched)
+        return
+    toneMappingPatched = true
+    const from = 'vec3 CustomToneMapping( vec3 color ) { return color; }'
+    if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes(from)) {
+        console.warn('world: tone mapping chunk changed, AgX look is not applied')
+        return
+    }
+    THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(from,
+        'vec3 CustomToneMapping( vec3 color ) { vec3 c = pow(AgXToneMapping(color), vec3(1.22)) * 1.16; ' +
+        'return clamp(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.22), 0.0, 1.0); }')
+}
+
+const ANISOTROPY = { high: 8, mid: 4, low: 1 }
+const GOVERNOR_INTERVAL = 2000   // ms
+const GOVERNOR_LOW = 40          // fps: lower the pixel ratio below this
+const GOVERNOR_HIGH = 57         // fps: raise it again above this
+const GOVERNOR_STEP = 0.25
+const GOVERNOR_MIN = 0.5
+
 const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace)
 
 /**
@@ -62,13 +85,15 @@ export const createWorldRenderer = (canvas, opts) => {
     }
 
     patchFog()
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    patchToneMapping()
+    // alpha: false - a transparent context turns the edges of the leaves white
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' })
     if (!renderer.capabilities.isWebGL2) {
         // WebGLRenderer in three >= 163 is always WebGL2; kept for readability
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.0
+    renderer.toneMapping = THREE.CustomToneMapping
+    renderer.toneMappingExposure = 1.35
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(opts.fov ?? FOV, 16 / 9, 0.3, 20000)
@@ -76,7 +101,7 @@ export const createWorldRenderer = (canvas, opts) => {
     scene.add(root)
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x666655, 1.0)
-    const sun = new THREE.DirectionalLight(0xffffff, 3.0)
+    const sun = new THREE.DirectionalLight(0xffefd4, 3.0)
     scene.add(hemi, sun, sun.target)
 
     let sky
@@ -86,7 +111,9 @@ export const createWorldRenderer = (canvas, opts) => {
 
     const applyTier = () => {
         const t = TIER_SETTINGS[state.tier] ?? TIER_SETTINGS.high
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, t.pixelRatio))
+        state.maxRatio = Math.min(window.devicePixelRatio || 1, t.pixelRatio)
+        state.ratio = Math.min(state.ratio ?? state.maxRatio, state.maxRatio)
+        renderer.setPixelRatio(state.ratio)
         renderer.shadowMap.enabled = t.shadows
         sun.castShadow = t.shadows
         if (t.shadows) {
@@ -101,6 +128,9 @@ export const createWorldRenderer = (canvas, opts) => {
     }
 
     const applyEnvironment = (env) => {
+        // intensity as in the reference viewer: 1.35 * pi / sin(elevation)
+        const elevation = THREE.MathUtils.degToRad(env?.sun?.elevation ?? 55)
+        sun.intensity = 1.35 * Math.PI / Math.max(Math.sin(elevation), 0.2)
         const sunDir = (() => {
             const az = THREE.MathUtils.degToRad(env?.sun?.azimuth ?? 0)
             const el = THREE.MathUtils.degToRad(env?.sun?.elevation ?? 55)
@@ -171,6 +201,32 @@ export const createWorldRenderer = (canvas, opts) => {
             sky.position.copy(camera.position)
     }
 
+    // below 40 fps the pixel ratio goes down in steps, above 57 fps it goes up again (up to the cap of the tier)
+    const gov = { since: 0, frames: 0 }
+    const governor = (ts, dt) => {
+        if (!gov.since)
+            gov.since = ts
+        if (dt > 0)
+            gov.frames++
+        if (ts - gov.since < GOVERNOR_INTERVAL)
+            return
+        const fps = gov.frames * 1000 / (ts - gov.since)
+        gov.since = ts
+        gov.frames = 0
+        if (!state.visible || state.paused)
+            return
+        let ratio = state.ratio
+        if (fps < GOVERNOR_LOW)
+            ratio = Math.max(GOVERNOR_MIN, ratio - GOVERNOR_STEP)
+        else if (fps > GOVERNOR_HIGH)
+            ratio = Math.min(state.maxRatio, ratio + GOVERNOR_STEP)
+        if (ratio !== state.ratio) {
+            state.ratio = ratio
+            renderer.setPixelRatio(ratio)
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
+        }
+    }
+
     const resume = (ts) => {
         state.waiting = false
         emit('resumed', { routeDistance: state.s, waitingMs: Math.round(ts - state.waitingSince) })
@@ -186,6 +242,7 @@ export const createWorldRenderer = (canvas, opts) => {
         const dt = Math.min((ts - (state.lastTs || ts)) / 1000, 0.25)
         state.lastTs = ts
         state.frames.push(dt * 1000)
+        governor(ts, dt)
 
         // speed: approach the requested speed in about SPEED_RAMP seconds
         const kv = 1 - Math.exp(-dt / (SPEED_RAMP / 3))
@@ -193,6 +250,7 @@ export const createWorldRenderer = (canvas, opts) => {
         if (state.speed < 0.01)
             state.speed = 0
 
+        state.chunks?.showAt(state.s)
         if (state.visible) {
             const next = state.s + state.speed * dt
             // stop where the loaded content ends
@@ -266,6 +324,7 @@ export const createWorldRenderer = (canvas, opts) => {
             state.limit = state.s
             state.chunks = new ChunkStore({
                 load: opts.load, group: root,
+                anisotropy: Math.min(ANISOTROPY[state.tier] ?? 1, renderer.capabilities.getMaxAnisotropy()),
                 onLoaded: (c) => emit('loaded', c),
                 onFailed: (c) => emit('failed', c),
                 onFreed: (c) => emit('freed', c)
