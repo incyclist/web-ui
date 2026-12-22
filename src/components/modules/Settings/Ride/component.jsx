@@ -194,7 +194,7 @@ export class RideSettings extends React.Component {
         const mapsKeyPendingRestart = this.googleMaps.isPersonalApiKeyPendingRestart()
         const rideMode = this.ride.getRideType();
 
-        const hasElevation  =  (rideMode==='GPX' || rideMode==='Video' || /* legacy ...*/legacyRideMode===RIDE_MODES.FOLLOW_ROUTE || legacyRideMode===RIDE_MODES.VIDEO )
+        const hasElevation  =  (rideMode==='GPX' || rideMode==='World' || rideMode==='Video' || /* legacy ...*/legacyRideMode===RIDE_MODES.FOLLOW_ROUTE || legacyRideMode===RIDE_MODES.VIDEO )
 
 
         const isVideo = rideMode==='Video' || legacyRideMode===RIDE_MODES.VIDEO
@@ -251,7 +251,7 @@ export const RideSettingsView = ( props)=> {
 
     const showMapsHeader = !isRide || 
         (rideMode===undefined && (legacyRideMode===undefined|| legacyRideMode!==RIDE_MODES.VIDEO))
-            || (rideMode==='Free-Ride' || rideMode==='GPX')
+            || (rideMode==='Free-Ride' || rideMode==='GPX' || rideMode==='World')
 
 
 
@@ -268,7 +268,7 @@ export const RideSettingsView = ( props)=> {
 
 
                 { (rideMode===undefined && (legacyRideMode===undefined|| legacyRideMode!==RIDE_MODES.VIDEO))
-                   || (rideMode==='Free-Ride' || rideMode==='GPX')
+                   || (rideMode==='Free-Ride' || rideMode==='GPX' || rideMode==='World')
                    || !isRide  ? 
                 <Row>
                     <Column width="15ch">

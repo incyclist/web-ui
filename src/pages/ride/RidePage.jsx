@@ -196,7 +196,8 @@ export const RidePage = ({simulate}) => {
     const selectPage = ()=> {
         switch (getRideType()) {
             case 'Workout': return WorkoutRidePage;
-            case 'GPX': return FollowRouteRidePage;
+            case 'GPX':
+            case 'World': return FollowRouteRidePage;
             case 'Free-Ride': return FreeRideRidePage;
             case 'Video': return VideoRidePage
             default: 

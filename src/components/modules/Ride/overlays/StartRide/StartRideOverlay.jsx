@@ -216,7 +216,7 @@ export const getPhaseHeading = (startPhase, startContent) => {
         switch (startContent?.kind) {
             case 'streetview': return 'Preparing Street View ...'
             case 'video': return startContent.progress ? 'Preparing video ...' : 'Loading video ...'
-            case 'world': return startContent.progress?.worldPhase === 'preparing' ? 'Preparing 3D world ...' : 'Loading 3D world ...'
+            case 'world': return startContent.worldLoad?.phase === 'preparing' ? 'Preparing 3D world ...' : 'Loading 3D world ...'
             case 'map':
             case 'satellite': return 'Loading map ...'
             default: return 'Preparing route ...'
@@ -304,8 +304,8 @@ const PhasedContentStatus = ({ content, videoProgress, mapStateText }) => {
             text = 'Starting ...'
     }
     else if (kind === 'world') {
-        const { worldPhase, worldPercent } = progress ?? {}
-        text = worldPhase ? `${worldPhase === 'preparing' ? 'Preparing' : 'Loading'} (${worldPercent ?? 0}%)` : 'Loading ...'
+        const { phase, percent } = content.worldLoad ?? {}
+        text = phase ? `${phase === 'preparing' ? 'Preparing' : 'Loading'} (${percent ?? 0}%)` : 'Loading ...'
     }
     else if (kind === 'streetview' && mapStateText)
         text = mapStateText
@@ -329,7 +329,7 @@ export const OverlayStartingPhased = (props) => {
         line = 'No response yet. Reconnecting automatically ...'
     else if (startSlow)
         line = 'This is taking longer than usual.'
-    else if (startContent?.kind === 'world' && startContent.progress?.worldSlow)
+    else if (startContent?.kind === 'world' && startContent.worldLoad?.slow)
         line = 'Your computer needs longer to prepare the 3D world.'
     else if (isConverting)
         line = 'This video has to be prepared before it can play. This can take a minute.'
