@@ -34,6 +34,17 @@ const Attribution = styled.div`
     pointer-events: none;
 `
 
+const ErrorText = styled.div`
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 40%;
+    text-align: center;
+    font-size: 20px;
+    color: #ff8a80;
+    white-space: pre-wrap;
+`
+
 const readFile = async (path) => fs.readFile(path)
 
 /**
@@ -96,6 +107,7 @@ export const WorldRideView = ({ world, observer, onEvent, visible = true }) => {
     return (
         <ViewArea className='world' style={{ display: visible ? 'block' : 'none' }}>
             <Canvas ref={canvasRef} />
+            {world?.error ? <ErrorText>{`3D world failed\n${world.error.message ?? ''}\n(${world.error.code})`}</ErrorText> : null}
             {world?.attribution?.length ? <Attribution>{world.attribution.join(' · ')}</Attribution> : null}
         </ViewArea>
     )

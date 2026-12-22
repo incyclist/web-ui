@@ -6,6 +6,7 @@ import { DynamicRideDashboard, MapOverlay, NearbyRiders, StartRideOverlay, Total
 import { DynamicWorkoutDashboard } from "../../../components/modules/workout/dashboard/wrapper";
 import { Center, ErrorBoundary, Loader } from "../../../components/atoms";
 import { InfoText } from "../../../components/molecules";
+import { RideViewNotice } from "../../../components/modules/Ride/notice";
 import { RideViewRestrictionNotice } from "../../../components/modules/Ride/restriction";
 import { MainArea } from "../atoms/MainArea";
 import { WorkoutControl } from "../../../components/modules/workout/control";
@@ -14,13 +15,15 @@ import { PrevRides } from "../../../components/modules/Ride/lists/PreviousRides"
 import { ShiftingControl } from "../../../components/modules/shifting/control";
 
 
+const worldMessage = (world) => world?.error ? `3D world: ${world.error.message ?? world.error.code}` : ''
+
 export const PAGE_ID = 'Ride'
 const CAMERA_SOUND = 'sounds/camera-shutter.mp3';
 export const cameraSound = new Audio(CAMERA_SOUND);
 
 
 export const FollowRouteRidePage = ( { workout, activity, route, state,initialized,startOverlayProps= {},
-                                       position, markers, hideAll,rideView,world,realityFactor,startPos, endPos,
+                                       position, markers, hideAll,rideView,world,worldNotice,realityFactor,startPos, endPos,
                                        displayObserver, onDisplayEvent,displayPosition, sideViews, svInitAllowed, rideViewNotice, svCoverageNotice, svHasCoverage, rideViewRestrictionNotice, onRideViewNoticeAction, onRideViewNoticeClosed,
                                        map,upcomingElevation,totalElevation,dbColumns,xScale, yScale,
                                        prevRides,nearbyRides, showShiftingButtons, showDashboard, showWorkout,
@@ -46,6 +49,12 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
     useEffect( ()=> { if (rideViewNotice) setFallbackNoticeKey(Date.now()) }, [rideViewNotice])
     const [coverageNoticeKey, setCoverageNoticeKey] = useState(undefined)
     useEffect( ()=> { if (svCoverageNotice) setCoverageNoticeKey(svCoverageNotice.ts) }, [svCoverageNotice])
+
+    // worldNotice is read-once, so it is captured here; a world error is shown as a notice as well (and stays in the view)
+    const [worldToast, setWorldToast] = useState(undefined)
+    useEffect( ()=> { if (worldNotice) setWorldToast({ ts: worldNotice.ts, text: worldNotice.text }) }, [worldNotice])
+    const worldError = world?.error
+    useEffect( ()=> { if (worldError) setWorldToast({ ts: Date.now(), text: worldMessage(world) }) }, [worldError])
 
     const opacity = rideView==='map' ? 1 : 0.6
 
@@ -99,6 +108,7 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
                 <ErrorBoundary hideOnError>
                         {!isReady ? <View/> : null}
 
+                        <RideViewNotice notice={worldToast} message={worldToast?.text} />
                         {fallbackNoticeKey ? <InfoText text="Street View isn't available right now. Showing the Map instead." routeDistance={fallbackNoticeKey} timeout={8000} /> : null}
                         {coverageNoticeKey && svHasCoverage!==true ? <InfoText text="No Street View imagery at this location." routeDistance={coverageNoticeKey} timeout={8000} /> : null}
                         <RideViewRestrictionNotice notice={rideViewRestrictionNotice} onAction={onRideViewNoticeAction} onClose={onRideViewNoticeClosed} />
