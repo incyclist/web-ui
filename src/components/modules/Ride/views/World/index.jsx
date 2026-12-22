@@ -1,1 +1,1 @@
-export * from './WorldRideView'
+export * from './WorldRide'

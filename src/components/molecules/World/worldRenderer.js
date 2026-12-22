@@ -34,7 +34,7 @@ const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.L
  * @param {HTMLCanvasElement} canvas
  * @param {{ load: (path:string)=>Promise<ArrayBuffer>, tier?: 'high'|'mid'|'low', eyeHeight?: number, fov?: number }} opts
  */
-export const createWorldView = (canvas, opts) => {
+export const createWorldRenderer = (canvas, opts) => {
     const handlers = {}
     const emit = (name, payload) => (handlers[name] ?? []).forEach(cb => { try { cb(payload) } catch (e) { console.error(e) } })
     const on = (name, cb) => { (handlers[name] = handlers[name] ?? []).push(cb) }
@@ -229,6 +229,8 @@ export const createWorldView = (canvas, opts) => {
         }
 
         placeCamera(dt)
+        // while the world is being built (start, or after a jump) nothing of it is drawn: no objects popping up
+        root.visible = state.ready && state.chunks.isReadyAt(state.s)
         renderer.render(scene, camera)
 
         if (ts - state.lastPlayback > PLAYBACK_INTERVAL) {
