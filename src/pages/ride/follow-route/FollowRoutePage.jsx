@@ -15,8 +15,6 @@ import { PrevRides } from "../../../components/modules/Ride/lists/PreviousRides"
 import { ShiftingControl } from "../../../components/modules/shifting/control";
 
 
-const worldMessage = (world) => world?.error ? (world.error.message ?? '3D world not available') : ''
-
 export const PAGE_ID = 'Ride'
 const CAMERA_SOUND = 'sounds/camera-shutter.mp3';
 export const cameraSound = new Audio(CAMERA_SOUND);
@@ -50,11 +48,9 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
     const [coverageNoticeKey, setCoverageNoticeKey] = useState(undefined)
     useEffect( ()=> { if (svCoverageNotice) setCoverageNoticeKey(svCoverageNotice.ts) }, [svCoverageNotice])
 
-    // worldNotice is read-once, so it is captured here; a world error while riding is shown as a notice (errors while starting are reported by the start overlay)
+    // worldNotice is read-once, so it is captured here (errors while starting are reported by the start overlay, a world that is gone ends the ride)
     const [worldToast, setWorldToast] = useState(undefined)
     useEffect( ()=> { if (worldNotice) setWorldToast({ ts: worldNotice.ts, text: worldNotice.text }) }, [worldNotice])
-    const worldError = world?.error
-    useEffect( ()=> { if (worldError) setWorldToast({ ts: Date.now(), text: worldMessage(world) }) }, [worldError])
 
     const opacity = rideView==='map' ? 1 : 0.6
 

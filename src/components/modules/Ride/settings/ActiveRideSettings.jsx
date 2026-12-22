@@ -10,6 +10,14 @@ import { EventLogger } from 'gd-eventlog';
 
 
 
+/** why the app ended the ride (e.g. the 3D world cannot be shown any more) */
+const EndReason = styled.div`
+    padding: 1.2vh 1.5vw;
+    margin-bottom: 1vh;
+    font-size: 2.2vh;
+    text-align: center;
+    color: ${props => props.theme?.colors?.text ?? 'inherit'};
+`
 export const ContentArea = styled.div`
     position:relative;
     width: 100%;
@@ -167,6 +175,7 @@ export class ActiveRideSettings extends React.Component {
             <AppThemeProvider>
             <Dialog id='RideOptions' scrollbar='large' className='dialog rideOptions' level={1}  onESC={this.props.onOK}>
                 
+                    {this.props.endReason ? <EndReason role='alert'>{this.props.endReason}</EndReason> : null}
                     <Tabs zIndex={10} activeTab={area} onChangeTab={(tab)=>this.onAreaSelected(tab)} buttonBar={true}>
                         
                         {showUser ? <UserSettings label='User' onChange={this.props.onUserChanged} /> : null}

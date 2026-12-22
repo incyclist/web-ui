@@ -381,7 +381,7 @@ export const OverlayStartingPhased = (props) => {
 }
 
 export const StartRideOverlay = (props) => {
-    const {mode,devices,videoState,mapStateError, videoStateError,
+    const {mode,devices,videoState,mapStateError, mapStateRetry, videoStateError,
         visible=true,width=DEFAULT_WIDTH,height=DEFAULT_HEIGHT
     } = props;
 
@@ -448,6 +448,7 @@ export const StartRideOverlay = (props) => {
             {mapStateError }
             </OverlayDetails>
             <OverlayButtons  >
+                {mapStateRetry ? <Button margin={'1.2vh 1.1vw'} primary onClick={ ()=> onRetry() } >Try again</Button> : null}
                 <Button margin={'1.2vh 1.1vw'}  onClick={ ()=>{onCancel({video:true})}}>Cancel </Button>
             </OverlayButtons>
         </OverlayView>
