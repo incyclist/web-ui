@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RideLine, toGl } from './rideLine'
 import { ChunkStore } from './chunkStore'
+import { nextPixelRatio, shadowDue } from './framePacing'
 
 const EYE_HEIGHT = 1.4
 const FOV = 55
@@ -102,7 +103,10 @@ export const createWorldRenderer = (canvas, opts) => {
         lastPlayback: 0,
         lastStats: 0,
         frames: [],
-        pitch: 0
+        pitch: 0,
+        shadedAt: undefined,  // rider position of the last shadow map (undefined: draw one now)
+        shadowFrames: 0,      // frames drawn since
+        pace: { since: 0, frames: 0, slowSeconds: 0, quickSeconds: 0 }
     }
 
     patchFog()
@@ -136,6 +140,9 @@ export const createWorldRenderer = (canvas, opts) => {
         state.ratio = state.maxRatio
         renderer.setPixelRatio(state.ratio)
         renderer.shadowMap.enabled = t.shadows
+        // drawn on demand (see placeCamera), not on every frame: it costs a second pass over the scene
+        renderer.shadowMap.autoUpdate = false
+        state.shadedAt = undefined
         sun.castShadow = t.shadows
         if (t.shadows) {
             sun.shadow.mapSize.set(t.shadowMap, t.shadowMap)
@@ -244,9 +251,14 @@ export const createWorldRenderer = (canvas, opts) => {
         camera.up.set(0, 1, 0)
         camera.lookAt(lookTarget)
 
-        // sun and shadow follow the rider
+        // sun and shadow follow the rider, in steps: the shadow map is drawn again only when the sun moves, so the
+        // map that was drawn last still fits in between
         const dir = sun.userData.dir
-        if (dir) {
+        state.shadowFrames++
+        if (dir && shadowDue({ s: state.s, shadedAt: state.shadedAt, framesSince: state.shadowFrames })) {
+            state.shadedAt = state.s
+            state.shadowFrames = 0
+            renderer.shadowMap.needsUpdate = true
             sun.position.set(cx + dir.x * 300, cy + dir.y * 300, cz + dir.z * 300)
             sun.target.position.set(cx, cy, cz)
             sun.target.updateMatrixWorld()
@@ -291,6 +303,31 @@ export const createWorldRenderer = (canvas, opts) => {
         })
     }
 
+    // a device that cannot keep up gets a coarser picture instead of a jerky one (checked once a second, only
+    // while the ride is running: loading and pauses say nothing about the frame rate)
+    const adaptResolution = (ts) => {
+        const p = state.pace
+        if (!state.visible || state.paused || state.waiting) {
+            p.since = 0
+            return
+        }
+        p.frames++
+        if (!p.since)
+            p.since = ts
+        if (ts - p.since < 1000)
+            return
+        const fps = p.frames * 1000 / (ts - p.since)
+        p.since = ts
+        p.frames = 0
+        const next = nextPixelRatio({ ratio: state.ratio, maxRatio: state.maxRatio, fps, slowSeconds: p.slowSeconds, quickSeconds: p.quickSeconds })
+        p.slowSeconds = next.slowSeconds
+        p.quickSeconds = next.quickSeconds
+        if (next.ratio !== state.ratio) {
+            state.ratio = next.ratio
+            renderer.setPixelRatio(state.ratio)
+        }
+    }
+
     const resume = (ts) => {
         state.waiting = false
         emit('resumed', { routeDistance: state.s, waitingMs: Math.round(ts - state.waitingSince) })
@@ -309,6 +346,7 @@ export const createWorldRenderer = (canvas, opts) => {
         if (state.visible && state.firstFrame && !state.paused && !state.waiting)
             countStutter(ts, dt * 1000)
         emitHud(ts)
+        adaptResolution(ts)
 
         // speed: approach the requested speed in about SPEED_RAMP seconds
         const kv = 1 - Math.exp(-dt / (SPEED_RAMP / 3))
