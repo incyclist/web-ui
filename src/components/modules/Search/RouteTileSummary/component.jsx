@@ -238,7 +238,7 @@ export const RouteTileSummaryView = (props) => {
     const points = hasShape ? shape : (details.points ?? props.points ?? [])
     const coordinates = useMemo(() => validCoordinates(points), [points])
     const isVideo = Boolean(hasVideo)
-    const renderImage = isVideo && previewUrl && !imageFailed
+    const renderImage = (isVideo || hasWorld) && previewUrl && !imageFailed
     const renderMap = !renderImage && coordinates.length >= 2
     const location = countryLabel(country)
     const logger = new EventLogger('Incyclist')

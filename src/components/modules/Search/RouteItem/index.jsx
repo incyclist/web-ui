@@ -113,8 +113,9 @@ export const RouteItem = ( props) => {
     // the shape store's decimated points are preferred over a full details load - see RouteListService.requestRouteDetails()
     const points = shape ?? loadedPoints ?? props.points
 
-    const renderImage = hasVideo && ready && previewUrl!==undefined
-    const renderMap   = !hasVideo
+    // a 3D world shows its preview picture when it has one, otherwise the GPX track
+    const renderImage = (hasVideo || hasWorld) && ready && previewUrl!==undefined
+    const renderMap   = !hasVideo && !renderImage
 
     if (props.outsideFold) {
         return <RouteItemSkeleton onClick={ onContainerClicked} />
