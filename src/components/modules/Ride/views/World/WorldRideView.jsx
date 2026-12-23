@@ -33,7 +33,7 @@ const Stats = styled.div`
  * @param {object} props.world        what to show. A changed `viewKey` re-creates the canvas (a lost graphics context cannot be reused). The credits are not drawn here: they are in the route details and shown as a notice shortly after the start. Errors are not shown here: while starting the start overlay
  *                                    reports them, while riding the ride ends and the end dialog tells why.
  * @param {boolean} [props.shown]     the scenery is drawn (the sky picture is shown until then)
- * @param {string} [props.status]     text of the stats display (shown only if world.showStats: setting ride.world.stats)
+ * @param {string} [props.status]     text of the stats display (shown only if world.showStats: setting preferences.world.stats)
  * @param {function} props.load       reads a package file by its relative path
  * @param {object} [props.observer]   commands from the ride
  * @param {function} [props.onEvent]  events of the renderer
