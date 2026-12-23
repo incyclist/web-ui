@@ -197,7 +197,7 @@ export class ActiveRideSettings extends React.Component {
                         
                     </Tabs>
                 
-                {this.props.credits?.length ? <Credits className='world-credits'>3D world: {this.props.credits.join(' · ')}</Credits> : null}
+                {this.props.credits?.length ? <Credits className='world-credits'>Map data: {this.props.credits.join(' · ')}</Credits> : null}
                 {!showActivity || this.state.area!=='Activity' ? 
                 <ButtonBar justify='center'>
                     

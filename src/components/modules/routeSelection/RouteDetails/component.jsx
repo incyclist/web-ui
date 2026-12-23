@@ -578,7 +578,7 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
                     <Column width='50%'>
                         {videoFormat ? <Text {...common} label='Video Format' text={videoFormat.toUpperCase()}  /> : null}
                         <Text {...common} label='Route Type' text={getRouteType()}  /> 
-                        {routeData.world?.attribution?.length ? <Text {...common} size='1.2vh' label='World data' text={routeData.world.attribution.join(' · ')} /> : null}
+                        {routeData.world?.attribution?.length ? <Text {...common} size='1.2vh' label='Map data' text={routeData.world.attribution.join(' · ')} /> : null}
                     </Column>
 
                 </Row>
