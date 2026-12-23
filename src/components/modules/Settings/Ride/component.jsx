@@ -251,7 +251,7 @@ export const RideSettingsView = ( props)=> {
 
     const showMapsHeader = !isRide || 
         (rideMode===undefined && (legacyRideMode===undefined|| legacyRideMode!==RIDE_MODES.VIDEO))
-            || (rideMode==='Free-Ride' || rideMode==='GPX' || rideMode==='World')
+            || (rideMode==='Free-Ride' || rideMode==='GPX')
 
 
 
@@ -268,7 +268,7 @@ export const RideSettingsView = ( props)=> {
 
 
                 { (rideMode===undefined && (legacyRideMode===undefined|| legacyRideMode!==RIDE_MODES.VIDEO))
-                   || (rideMode==='Free-Ride' || rideMode==='GPX' || rideMode==='World')
+                   || (rideMode==='Free-Ride' || rideMode==='GPX')
                    || !isRide  ? 
                 <Row>
                     <Column width="15ch">
