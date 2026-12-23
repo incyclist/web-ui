@@ -57,6 +57,24 @@ const options = (restricted) => new Map([
     ['sat', restricted ? { label: 'Satellite View', disabled: true, message: 'Not available in simulated rides', reason: 'simulation' } : { label: 'Satellite View' }],
 ])
 
+describe('RideSettingsView 3D world quality', () => {
+    const worldQuality = { value: 'auto', options: [
+        { value: 'auto', label: 'Automatic (recommended)' }, { value: 'high', label: 'Best looking' },
+        { value: 'mid', label: 'Balanced' }, { value: 'low', label: 'Smoothest' }
+    ] }
+
+    test('is offered where services provide it, with their labels', () => {
+        render(<RideSettingsView worldQuality={worldQuality} onWorldQualityChanged={vi.fn()} />)
+        expect(screen.getByText('3D Worlds')).toBeInTheDocument()
+        expect(screen.getByText('Automatic (recommended)')).toBeInTheDocument()
+    })
+
+    test('is not shown without it', () => {
+        render(<RideSettingsView />)
+        expect(screen.queryByText('3D Worlds')).toBeNull()
+    })
+})
+
 describe('RideSettingsView view preference', () => {
 
     test('all views are selectable if nothing is restricted', () => {
