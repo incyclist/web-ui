@@ -1,7 +1,8 @@
 import { EventLogger } from "gd-eventlog"
 import React from "react"
-import styled from "styled-components"
+import styled, { css } from "styled-components"
 import { copyPropsExcluding } from "../../../../utils/props"
+import { focusRing, useRedesignTheme } from "../../../../hooks/theme"
 
 const Input = styled.input`
     display: inline-block;
@@ -10,6 +11,11 @@ const Input = styled.input`
     width:${ props=>props.fontSize};
     height:${ props=>props.fontSize};
     margin-right: ${ props=>props.innerMargin||'0.4vw'};
+    ${props => props.$rd ? css`
+        accent-color: ${props.$rd.palette.green};
+        &:hover:not(:disabled) { filter: brightness(1.2); }
+        ${focusRing}
+    ` : ''}
 `
 //     margin-left: 1vw
 const Label = styled.label`
@@ -31,6 +37,7 @@ export const CheckBox = (props) => {
     const id = props.id || `check-${label}`
 
     const logger = new EventLogger('Incyclist')
+    const rd = useRedesignTheme()
 
 
     const onChange = (e)=> {
@@ -45,7 +52,7 @@ export const CheckBox = (props) => {
 
     return  <Container {...childProps}> 
         { (labelPosition ==='before') ? <Label labelPosition={labelPosition} labelWidth={labelWidth} innerMargin={innerMargin} htmlFor={id} >{label}</Label>:null }
-        <Input type="checkbox" id={id} {...childProps} onChange={onChange} /> 
+        <Input $rd={rd} type="checkbox" id={id} {...childProps} onChange={onChange} /> 
         { (labelPosition ==='after') ? <Label labelPosition={labelPosition} labelWidth={labelWidth} innerMargin={innerMargin}  htmlFor={id} >{label}</Label>:null }
 
     </Container>

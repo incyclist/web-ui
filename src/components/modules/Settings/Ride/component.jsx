@@ -352,7 +352,7 @@ export const RideSettingsView = ( props)=> {
                 { coachSupported ? 
                     <div style={{width:'50vw' }}> 
                         <DynamicCoachList  onUpdate={onCoachEditDone} /> 
-                        <Button fontSize='1.6vh' height='3.2vh' onClick={onAddCoach}>Add Coach</Button>
+                        <Button size='small' fontSize='1.6vh' height='3.2vh' onClick={onAddCoach}>Add Coach</Button>
                     </div>
                     : 
                     null

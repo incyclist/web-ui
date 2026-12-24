@@ -82,9 +82,9 @@ export const RouteFilterPanel = (props) => {
             </Column>
 
             <Column className='filter-column'>
-                <SegmentedControl name='filter-content-type' label='Route Content' labelWidth='12ch' fontSize='1.6vh'
+                <SegmentedControl name='filter-content-type' label='Route Content' labelWidth='12ch' fontSize='1.6vh' size='small'
                     options={contentTypes} value={contentType} onValueChange={onChangeContentType} />
-                <SegmentedControl name='filter-route-type' label='Route Type' labelWidth='12ch' fontSize='1.6vh'
+                <SegmentedControl name='filter-route-type' label='Route Type' labelWidth='12ch' fontSize='1.6vh' size='small'
                     options={routeTypes} value={routeType} onValueChange={onChangeRouteType} />
             </Column>
 
