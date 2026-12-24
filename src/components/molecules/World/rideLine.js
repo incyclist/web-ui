@@ -1,14 +1,40 @@
 /** world frame (x east, y north, z up) to glTF/three frame (y up) */
 export const toGl = (x, y, z) => [x, z, -y]
 
+/**
+ * End of the loaded content as seen from s. In a circuit it lies at most one lap ahead: a limit that was sent before the
+ * view crossed the join still counts from the old lap.
+ *
+ * @param {number|undefined} limit undefined: nothing is missing
+ * @param {number} s
+ * @param {number|undefined} lap length of the lap, undefined: no circuit
+ */
+export const limitFrom = (limit, s, lap) => {
+    if (limit === undefined)
+        return Infinity
+    return lap && limit - s > lap ? limit - lap : limit
+}
+
 /** The ride line: x,y,z (world frame, z up) of the road under the rider by route distance. Records are [s,x,y,z]. */
 export class RideLine {
-    /** @param {Float32Array} data */
-    constructor(data) {
+    /**
+     * @param {Float32Array} data
+     * @param {boolean} [loop] a circuit: the end runs into the start
+     */
+    constructor(data, loop = false) {
         this.data = data
         this.count = data.length / 4
         this.from = data[0]
         this.to = data[(this.count - 1) * 4]
+        /** length of the lap, undefined if it is no circuit */
+        this.lap = loop ? this.to - this.from : undefined
+    }
+
+    /** the position on the line: beyond an end it goes on at the other one in a circuit, and stays at the end otherwise */
+    position(s) {
+        if (this.lap)
+            return this.from + (((s - this.from) % this.lap) + this.lap) % this.lap
+        return Math.min(Math.max(s, this.from), this.to)
     }
 
     /** @returns {{x:number,y:number,z:number}} */

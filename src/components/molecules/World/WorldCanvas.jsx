@@ -14,7 +14,7 @@ const EVENTS = ['initialized', 'fetched', 'firstFrame', 'loaded', 'failed', 'fre
  * Canvas that shows a modelled 3D world (ORW package). It executes the commands of the ride service and reports
  * events back; it does not interpret the world.
  *
- * @param {(path:string)=>Promise<ArrayBuffer>} props.load  returns a package file by its path relative to the package root
+ * @param {(path:string, build?:number)=>Promise<ArrayBuffer>} props.load  returns a package file by its path relative to the package root
  * @param {boolean} [props.hidden]   not drawn on screen (the view behind it shows through)
  * @param {object} [props.observer]   commands from the ride service: `command` events (see the world contract in incyclist-services)
  * @param {(event:string, data?:any)=>void} [props.onEvent] events of the renderer: mounted, initialized, loaded, failed, freed,

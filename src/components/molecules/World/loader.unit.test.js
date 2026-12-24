@@ -25,6 +25,16 @@ describe('createWorldLoader', () => {
         global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404 })
         await expect(createWorldLoader('http://h/w/')('world.json')).rejects.toThrow('404')
     })
+
+    test('the build goes into the address of streamed files only', async () => {
+        global.fetch = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) })
+        await createWorldLoader('https://h/w/')('chunks/a.glb', 41)
+        expect(global.fetch).toHaveBeenCalledWith('https://h/w/chunks/a.glb?b=41')
+
+        const readFile = vi.fn().mockResolvedValue(new Uint8Array([1]))
+        await createWorldLoader('file:///w/', { readFile })('chunks/a.glb', 41)
+        expect(readFile).toHaveBeenCalledWith('/w/chunks/a.glb')
+    })
 })
 
 describe('normalize', () => {

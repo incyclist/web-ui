@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { RideLine, toGl } from './rideLine'
+import { limitFrom, RideLine, toGl } from './rideLine'
 import { ChunkStore } from './chunkStore'
 import { fpsLimit, frameDue, nextPixelRatio, refreshRate, shadowDue } from './framePacing'
 
@@ -75,7 +75,7 @@ const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.L
  * Creates the 3D view of an ORW world on a canvas. The view only executes commands (see the world contract in
  * incyclist-services): it does not read the package index, does not decide what to load and does not log.
  * @param {HTMLCanvasElement} canvas
- * @param {{ load: (path:string)=>Promise<ArrayBuffer>, fov?: number, limitFps?: boolean }} opts `limitFps`: limits the
+ * @param {{ load: (path:string, build?:number)=>Promise<ArrayBuffer>, fov?: number, limitFps?: boolean }} opts `limitFps`: limits the
  *   frame rate depending on the speed, to save power
  */
 export const createWorldRenderer = (canvas, opts) => {
@@ -239,7 +239,7 @@ export const createWorldRenderer = (canvas, opts) => {
     const placeCamera = (dt) => {
         const line = state.line
         const p = line.at(state.s, tmp)
-        const a = line.at(Math.min(state.s + LOOK_AHEAD, line.to), tmp2)
+        const a = line.at(line.position(state.s + LOOK_AHEAD), tmp2)
         const eyeY = p.z + state.eye
         const [cx, cy, cz] = toGl(p.x, p.y, eyeY)
         camera.position.set(cx, cy, cz)
@@ -332,6 +332,15 @@ export const createWorldRenderer = (canvas, opts) => {
         }
     }
 
+    // the start is the same place as the end: everything that is measured along the line moves on by one lap, nothing else changes
+    const nextLap = () => {
+        const { lap } = state.line
+        state.s -= lap
+        state.limit -= lap
+        if (state.shadedAt !== undefined)
+            state.shadedAt -= lap
+    }
+
     const resume = (ts) => {
         state.waiting = false
         emit('resumed', { routeDistance: state.s, waitingMs: Math.round(ts - state.waitingSince) })
@@ -391,7 +400,9 @@ export const createWorldRenderer = (canvas, opts) => {
                     resume(ts)
                 state.s = next
             }
-            if (state.s >= state.line.to) {
+            if (state.line.lap && state.s >= state.line.to)
+                nextLap()
+            else if (state.s >= state.line.to) {
                 state.s = state.line.to
                 // the view stops at the end of the world
                 state.speed = 0
@@ -467,13 +478,13 @@ export const createWorldRenderer = (canvas, opts) => {
             state.tier = cmd.tier
             state.eye = cmd.eyeHeight ?? EYE_HEIGHT
             reset()
-            state.line = new RideLine(cmd.rideLine)
+            state.line = new RideLine(cmd.rideLine, cmd.loop)
             applyTier()
             applyEnvironment(cmd.environment)
             state.s = cmd.routeDistance ?? state.line.from
             state.limit = state.s
             state.chunks = new ChunkStore({
-                load: opts.load, group: root,
+                load: (path) => opts.load(path, cmd.build), group: root,
                 anisotropy: Math.min(ANISOTROPY[state.tier] ?? 1, renderer.capabilities.getMaxAnisotropy()),
                 onFetched: (c) => emit('fetched', c),
                 onLoaded: (c) => { state.lastChunkTs = performance.now(); state.warmUp = true; emit('loaded', c) },
@@ -522,7 +533,7 @@ export const createWorldRenderer = (canvas, opts) => {
                 case 'init': return init(cmd)
                 case 'load': return state.chunks?.add(cmd)
                 case 'free': return state.chunks?.free(cmd.id)
-                case 'limit': state.limit = cmd.routeDistance; return
+                case 'limit': state.limit = limitFrom(cmd.routeDistance, state.s, state.line?.lap); return
                 case 'seek': return view.seek(cmd.routeDistance)
                 case 'speed': state.targetSpeed = Math.max(0, cmd.speed); return
                 case 'pause': state.paused = !!cmd.paused; return
@@ -532,7 +543,7 @@ export const createWorldRenderer = (canvas, opts) => {
         seek(routeDistance) {
             if (!state.line)
                 return
-            state.s = Math.min(Math.max(routeDistance, state.line.from), state.line.to)
+            state.s = state.line.position(routeDistance)
             lookTarget.set(0, 0, 0)
             emit('playback', { routeDistance: state.s, speed: state.speed, ts: Date.now() })
         },

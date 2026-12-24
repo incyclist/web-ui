@@ -1,5 +1,7 @@
 /**
- * Creates the function that returns the bytes of a package file by its path relative to the package root.
+ * Creates the function that returns the bytes of a package file by its path relative to the package root, and the build
+ * of the package. A new build replaces the files in place under the same names: with the build in the address no cache
+ * can mix two builds.
  *
  * @param {string} baseUrl root of the package. `http(s)://…/` is read with fetch; `file:///…/` is read with
  *        `readFile` (the browser cannot fetch file URLs)
@@ -18,10 +20,11 @@ export const createWorldLoader = (baseUrl, opts = {}) => {
         }
     }
 
-    return async (path) => {
-        const res = await fetch(base + path)
+    return async (path, build) => {
+        const url = build === undefined ? base + path : `${base}${path}?b=${build}`
+        const res = await fetch(url)
         if (!res.ok)
-            throw new Error(`${res.status} ${base + path}`)
+            throw new Error(`${res.status} ${url}`)
         return res.arrayBuffer()
     }
 }
