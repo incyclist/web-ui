@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RideLine, toGl } from './rideLine'
 import { ChunkStore } from './chunkStore'
-import { nextPixelRatio, shadowDue } from './framePacing'
+import { fpsLimit, frameDue, nextPixelRatio, refreshRate, shadowDue } from './framePacing'
 
 const EYE_HEIGHT = 1.4
 const FOV = 55
@@ -75,7 +75,8 @@ const colour = (rgb) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.L
  * Creates the 3D view of an ORW world on a canvas. The view only executes commands (see the world contract in
  * incyclist-services): it does not read the package index, does not decide what to load and does not log.
  * @param {HTMLCanvasElement} canvas
- * @param {{ load: (path:string)=>Promise<ArrayBuffer>, fov?: number }} opts
+ * @param {{ load: (path:string)=>Promise<ArrayBuffer>, fov?: number, limitFps?: boolean }} opts `limitFps`: limits the
+ *   frame rate depending on the speed, to save power
  */
 export const createWorldRenderer = (canvas, opts) => {
     const handlers = {}
@@ -106,7 +107,10 @@ export const createWorldRenderer = (canvas, opts) => {
         pitch: 0,
         shadedAt: undefined,  // rider position of the last shadow map (undefined: draw one now)
         shadowFrames: 0,      // frames drawn since
-        pace: { since: 0, frames: 0, slowSeconds: 0, quickSeconds: 0 }
+        pace: { since: 0, frames: 0, slowSeconds: 0, quickSeconds: 0 },
+        fpsLimit: undefined,  // frames per second (undefined: every refresh of the screen)
+        refreshes: [],        // latest times between two refreshes (ms)
+        lastRefresh: 0
     }
 
     patchFog()
@@ -296,7 +300,7 @@ export const createWorldRenderer = (canvas, opts) => {
         hud.frames = 0
         const c = renderer.domElement
         emit('hud', {
-            fps, tier: state.tier, pixelRatio: Math.round(state.ratio * 100) / 100,
+            fps, fpsLimit: state.fpsLimit && Math.round(state.fpsLimit), tier: state.tier, pixelRatio: Math.round(state.ratio * 100) / 100,
             canvas: `${c.width}x${c.height}`, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
             chunks: state.chunks?.size ?? 0, hitches: stutterTotal.hitches, stalls: stutterTotal.stalls, worstMs: stutterTotal.worstMs,
             hitchesWithChunk: stutterTotal.withChunk, routeDistance: Math.round(state.s)
@@ -319,7 +323,7 @@ export const createWorldRenderer = (canvas, opts) => {
         const fps = p.frames * 1000 / (ts - p.since)
         p.since = ts
         p.frames = 0
-        const next = nextPixelRatio({ ratio: state.ratio, maxRatio: state.maxRatio, fps, slowSeconds: p.slowSeconds, quickSeconds: p.quickSeconds })
+        const next = nextPixelRatio({ ratio: state.ratio, maxRatio: state.maxRatio, fps, limit: state.fpsLimit, slowSeconds: p.slowSeconds, quickSeconds: p.quickSeconds })
         p.slowSeconds = next.slowSeconds
         p.quickSeconds = next.quickSeconds
         if (next.ratio !== state.ratio) {
@@ -333,11 +337,27 @@ export const createWorldRenderer = (canvas, opts) => {
         emit('resumed', { routeDistance: state.s, waitingMs: Math.round(ts - state.waitingSince) })
     }
 
+    // loading is not limited: the scenery is built up frame by frame
+    const skipFrame = (ts) => {
+        if (!opts.limitFps)
+            return false
+        if (state.lastRefresh)
+            state.refreshes = [...state.refreshes.slice(-59), ts - state.lastRefresh]
+        state.lastRefresh = ts
+        if (!state.visible) {
+            state.fpsLimit = undefined
+            return false
+        }
+        const refresh = refreshRate(state.refreshes)
+        state.fpsLimit = fpsLimit({ speed: state.speed, refresh, current: state.fpsLimit })
+        return !frameDue({ elapsed: ts - state.lastTs, limit: state.fpsLimit, refresh })
+    }
+
     const frame = (ts) => {
         if (state.disposed)
             return
         requestAnimationFrame(frame)
-        if (!state.line)
+        if (!state.line || skipFrame(ts))
             return
 
         const dt = Math.min((ts - (state.lastTs || ts)) / 1000, 0.25)
