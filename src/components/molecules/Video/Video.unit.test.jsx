@@ -1,7 +1,7 @@
 import React from 'react'
 import { EventEmitter } from 'events'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, act } from '@testing-library/react'
+import { render, act, fireEvent } from '@testing-library/react'
 
 const { hasFeatureMock } = vi.hoisted(() => ({ hasFeatureMock: vi.fn() }))
 
@@ -99,5 +99,73 @@ describe('Video audio', () => {
 
         expect(video.playbackRate).toBe(1.5)
         expect(video.preservesPitch).toBe(true)
+    })
+})
+
+describe('Video reload', () => {
+
+    let observer
+    let load
+    let play
+
+    beforeEach(() => {
+        hasFeatureMock.mockReturnValue(true)
+        play = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+        vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+        load = vi.spyOn(window.HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+        observer = new EventEmitter()
+        observer.stop = vi.fn()
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+    })
+
+    const setup = (props = {}) => {
+        const { container } = render(<Video src="video:///local/route.mp4" observer={observer} {...props} />)
+        return container.querySelector('video')
+    }
+
+    test('loads the video again and continues at the requested position and rate', () => {
+        const video = setup()
+        act(() => { observer.emit('rate-update', 1.5) })
+        play.mockClear()
+
+        act(() => { observer.emit('reload', 120) })
+        expect(load).toHaveBeenCalledTimes(1)
+
+        video.playbackRate = 1      // what loading does to the element
+        fireEvent.loadedMetadata(video)
+
+        expect(video.currentTime).toBe(120)
+        expect(video.playbackRate).toBe(1.5)
+        expect(play).toHaveBeenCalledTimes(1)
+    })
+
+    test('stays paused, if no playback was requested', () => {
+        const video = setup()
+        act(() => { observer.emit('rate-update', 0) })
+        play.mockClear()
+
+        act(() => { observer.emit('reload', 120) })
+        fireEvent.loadedMetadata(video)
+
+        expect(video.currentTime).toBe(120)
+        expect(play).not.toHaveBeenCalled()
+    })
+
+    test('reports no playback position while loading', () => {
+        const onPlaybackUpdate = vi.fn()
+        const video = setup({ onPlaybackUpdate })
+
+        act(() => { observer.emit('reload', 120) })
+        fireEvent.timeUpdate(video)
+
+        expect(onPlaybackUpdate).not.toHaveBeenCalled()
+
+        fireEvent.loadedMetadata(video)
+        fireEvent.timeUpdate(video)
+
+        expect(onPlaybackUpdate).toHaveBeenCalledWith(120, expect.any(Number), expect.anything())
     })
 })
