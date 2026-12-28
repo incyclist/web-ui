@@ -10,7 +10,7 @@ import { FollowRouteRidePage } from "./follow-route";
 import { copyPropsExcluding } from "../../utils";
 import { FreeRideRidePage } from "./free-ride";
 import { VideoRidePage } from "./video/VideoPage";
-import { MainArea, AutosaveNotice } from "./atoms";
+import { MainArea, AutosaveNotice, SlowConnectionNotice } from "./atoms";
 import { Center, Loader } from "../../components/atoms";
 import { ActiveRideSettings } from "../../components/modules/Ride/settings";
 import { RideViewRestrictionDialog } from "../../components/modules/Ride/restriction";
@@ -527,6 +527,7 @@ export const RidePage = ({simulate}) => {
             screenshotRequested={screenshotRequested}    
             />
         <AutosaveNotice notice={state.autosaveNotice} />
+        <SlowConnectionNotice notice={state.slowConnectionNotice} />
         <DialogLauncher ref={refDialogs} />
     </>;
 

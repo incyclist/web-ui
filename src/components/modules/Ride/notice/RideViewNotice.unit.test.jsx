@@ -34,6 +34,16 @@ describe('RideViewNotice', () => {
         expect(screen.queryByText('hello')).not.toBeNull()
     })
 
+    test('stays as long as requested', () => {
+        render(<RideViewNotice notice={{ ts: 1 }} message='hello' prominent dismissAfter={12000} />)
+
+        act(() => { vi.advanceTimersByTime(11900) })
+        expect(screen.queryByText('hello')).not.toBeNull()
+
+        act(() => { vi.advanceTimersByTime(100) })
+        expect(screen.queryByText('hello')).toBeNull()
+    })
+
     test('is not shown while hidden', () => {
         render(<RideViewNotice notice={{ ts: 1 }} message='hello' hidden />)
         expect(screen.queryByText('hello')).toBeNull()
