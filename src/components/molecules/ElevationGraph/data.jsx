@@ -415,7 +415,10 @@ class ElevationGraphData {
         const data = this.get()
 
         let minY = Math.min(...data.map(p=>p.y));
-        let maxY = Math.max(...data.map(p=>p.y), minY+10);
+        // optional minimum height span relative to the range, so a nearly flat section does not look like a climb
+        const {range,minSpanRatio} = this.props ?? {}
+        const minSpan = range>0 && minSpanRatio>0 ? Math.max(10, range*minSpanRatio*(this.props.yScale?.value??1)) : 10
+        let maxY = Math.max(...data.map(p=>p.y), minY+minSpan);
 
         const elevationRange = maxY - minY;
         const epp = this.height ? elevationRange/this.height : elevationRange/100;
