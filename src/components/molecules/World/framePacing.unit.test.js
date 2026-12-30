@@ -32,6 +32,10 @@ describe('nextPixelRatio', () => {
     test('a largest ratio below the minimum is kept', () => {
         expect(nextPixelRatio({ ratio: 0.5, maxRatio: 0.5, fps: 5, slowSeconds: 5 }).ratio).toBe(0.5)
     })
+    test('a tier can go below the default minimum, down to its own floor', () => {
+        expect(nextPixelRatio({ ratio: MIN_RATIO, maxRatio: 0.8, floor: 0.5, fps: 5, slowSeconds: 5 }).ratio).toBe(0.5)
+        expect(nextPixelRatio({ ratio: 0.5, maxRatio: 0.8, floor: 0.5, fps: 5, slowSeconds: 5 }).ratio).toBe(0.5)
+    })
     test('a frame rate in between resets both counters', () => {
         expect(nextPixelRatio({ ratio: 1, maxRatio: 1.5, fps: 30, slowSeconds: 1, quickSeconds: 4 })).toEqual({ ratio: 1, slowSeconds: 0, quickSeconds: 0 })
     })

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import styled from 'styled-components'
+import { probeGpuName, wantsAntialias } from './gpuProbe'
 import { createWorldRenderer } from './worldRenderer'
 
 const Canvas = styled.canvas`
@@ -34,7 +35,7 @@ export const WorldCanvas = ({ load, observer, onEvent, hidden = false }) => {
 
         let view
         try {
-            view = createWorldRenderer(canvas, { load })
+            view = createWorldRenderer(canvas, { load, antialias: wantsAntialias(probeGpuName()) })
         }
         catch (err) {
             emit('error', { code: 'no-webgl2', message: err.message })
