@@ -118,7 +118,7 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
                                 onScreenshot={onScreenshot} onSettings={onSettings}/>           
 
                             {/* overlays */}
-                            {showMap ? <MapOverlay foldId='map' fold={'top-right'}  opacity={1.0} markers = {markers} preview={false} freeRide={false} 
+                            {showMap ? <MapOverlay foldId='map' fold={'top-right'}  opacity={1.0} zoomSettingsKey='preferences.rideMapZoom' markers = {markers} preview={false} freeRide={false} 
                                 minimized = {map?.minimized}
                                 top = {0} left={0} height={'30vh'} width={'20vw'}
                                 routeData={route.details} position={position} startPos={startPos} endPos={endPos} 
