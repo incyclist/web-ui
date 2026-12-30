@@ -1,6 +1,7 @@
 import React from "react"
 import { AppsIcon, ThreeBarsIcon } from "@primer/octicons-react"
-import { Button, Row } from "../../../atoms"
+import { Button, Row, SegmentedControl } from "../../../atoms"
+import { useRedesignTheme } from "../../../../hooks/theme"
 import styled from "styled-components"
 import { AppThemeProvider } from "../../../../theme"
 
@@ -27,7 +28,13 @@ const View = styled(Button)`
     }
 
 `
+const REDESIGN_OPTIONS = (size) => [
+    { value: 'list', label: 'List view', icon: <ThreeBarsIcon size={size} /> },
+    { value: 'tiles', label: 'Tile view', icon: <AppsIcon size={size} /> },
+]
+
 export const DisplayTypeSelection = ( {size=24, selected, onSelected, logContext}) => {
+    const rd = useRedesignTheme()
 
     const onListClicked = () => {
         if (typeof onSelected === 'function') {
@@ -41,6 +48,11 @@ export const DisplayTypeSelection = ( {size=24, selected, onSelected, logContext
         if (typeof onSelected === 'function') {
             onSelected('tiles')
         }
+    }
+
+    if (rd) {
+        return <SegmentedControl name='display-type' labelPosition='none' options={REDESIGN_OPTIONS(size)}
+            value={selected} onValueChange={(value) => value==='list' ? onListClicked() : onTilesClicked()} />
     }
 
     return (

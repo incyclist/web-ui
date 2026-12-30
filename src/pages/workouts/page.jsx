@@ -135,7 +135,7 @@ export const WorkoutsPage = () => {
             <MessageBox
                 title='Delete Workout'
                 id='DeleteWorkout'
-                defaultButton='No'
+                defaultButton='No' destructive
                 center
                 text='This will permanently delete this workout. Are you sure?'
                 onYes={onDeleteYes}

@@ -62,7 +62,7 @@ const UuidRow = ({ uuid, label, actionLabel, onCopyUuid, uuidCopied }) => (
     <Row>
         <Text label={label} labelWidth={LABEL_WIDTH}>{uuid}</Text>
         {!uuidCopied && onCopyUuid
-            ? <Button width='6ch' height='2vh' fontSize='1.5vh' secondary={true} padding='0' margin='0 0 0 0.5vw' onClick={onCopyUuid}>{actionLabel}</Button>
+            ? <Button size='small' width='6ch' height='2vh' fontSize='1.5vh' secondary={true} padding='0' margin='0 0 0 0.5vw' onClick={onCopyUuid}>{actionLabel}</Button>
             : null}
     </Row>
 )
@@ -90,7 +90,7 @@ const HelpRow = ({ link, onOpenLink, onOpenEmail, onCopyDetails, copied }) => {
             </Text>
             {email
                 ? <>
-                    <Button width='12ch' height='2vh' fontSize='1.5vh' secondary={true} padding='0' margin='0 0 0 0.5vw' onClick={() => onCopyDetails(email)}>{email.copyLabel}</Button>
+                    <Button size='small' width='12ch' height='2vh' fontSize='1.5vh' secondary={true} padding='0' margin='0 0 0 0.5vw' onClick={() => onCopyDetails(email)}>{email.copyLabel}</Button>
                     {copied && email.copiedMessage ? <Confirmation role='status'>{email.copiedMessage}</Confirmation> : null}
                 </>
                 : null}

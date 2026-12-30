@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import styled from 'styled-components';
 import { Button, AutoHide, ErrorBoundary } from '../../../../atoms';
-import { FreeRideOptionButton } from '../../../../molecules';
+import { FreeRideOptionButton, RideControlButton } from '../../../../molecules';
 import { EventLogger } from 'gd-eventlog';
 import { useKey } from '../../../../../hooks';
 import { FreeRideOptionBand } from './FreeRideOptionBand';
@@ -44,7 +44,7 @@ const ImgWhite = styled.img`
     filter: brightness(0) invert(1);
 `;
 
-const SettingsButton = styled(Button)`
+const SettingsButton = styled(RideControlButton)`
     background-color: ${(props) => props.color || 'black'};
     fill: ${(props) => props.fill || 'black'};
     border-color: ${(props) => props.borderColor || 'lightgrey'};

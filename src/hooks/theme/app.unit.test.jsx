@@ -55,6 +55,7 @@ describe('useNewUI', () => {
 
     test('the redesign theme does not change the current theme', () => {
         expect(newUITheme.palette).toBeUndefined()
-        expect(redesignTheme.dialog).toBe(newUITheme.dialog)
+        expect(redesignTheme.dialog).not.toBe(newUITheme.dialog)
+        expect(newUITheme.dialog.borderRadius).toBe('1vh 1vw')
     })
 })

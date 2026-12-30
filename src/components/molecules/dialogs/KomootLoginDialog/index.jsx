@@ -228,7 +228,7 @@ export class KomootLoginDialog extends Component {
                         <EditPassword label='Password' labelPosition='before' labelWidth='12ch' disabled={loading} value={password} onChange={(value)=>this.onChangePassword(value) }/>
                         <Row>
                             <EditText className='id' label='komoot ID' labelPosition='before'  labelWidth='12ch' disabled={loading} value={userid} onChange={(value)=>this.onChangeId(value) } /> 
-                            <Button height='3vh' onClick={()=>{this.onPillClick()}} margin='0 0 1ch 0'  >?
+                            <Button size='small' height='3vh' onClick={()=>{this.onPillClick()}} margin='0 0 1ch 0'  >?
                                 {this.state.showIdOverlay ? <Overlay position='relative' height='10vh'>
                                     <Row>The komoot ID is shown on the Account Details page:</Row>
                                     <Row>

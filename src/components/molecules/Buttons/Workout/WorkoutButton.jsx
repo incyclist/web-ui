@@ -1,10 +1,11 @@
 import React from "react"
-import { Button, Center, Icon, AutoHide } from "../../../atoms"
+import { Center, Icon, AutoHide } from "../../../atoms"
+import { RideControlButton } from "../../Ride/RideControlButton"
 import styled from "styled-components";
 import { copyPropsExcluding } from "../../../../utils/props";
 
 
-const Btn = styled(Button)`
+const Btn = styled(RideControlButton)`
     background: ${props => props.background||'none'} ;
     position: relative;
     float: left;

@@ -4,6 +4,7 @@ import { Row } from "../../layout"
 import { Label } from "../base/EditField"
 import { EventLogger } from "gd-eventlog"
 import { copyPropsExcluding } from "../../../../utils/props"
+import { fieldStyle, useRedesignTheme } from "../../../../hooks/theme"
 
 const View = styled(Row)`
     padding-bottom: 1vh;    
@@ -11,6 +12,7 @@ const View = styled(Row)`
 
 const Select = styled.select`
     width:${props => props.width || '10vw'};
+    ${props => props.$rd ? fieldStyle : ''}
 `
 
 export const SingleSelect = (props) => {
@@ -18,6 +20,7 @@ export const SingleSelect = (props) => {
             selectText, optionLabels,
             onValueChange} = props
 
+    const rd = useRedesignTheme()
     const [value,setValue] = useState(props.value??selected)
 
     useEffect( ()=> {
@@ -49,7 +52,7 @@ export const SingleSelect = (props) => {
     <View {...childProps}>
         { (labelPosition ==='before') ? <Label labelPosition={labelPosition} labelWidth={labelWidth} innerMargin={innerMargin} htmlFor={id} >{label}</Label>:null }
 
-        <Select id={id} value={selectedValue} disabled={disabled} autoFocus={true}
+        <Select $rd={rd} id={id} value={selectedValue} disabled={disabled} autoFocus={true}
             onChange={(e)=>{onChangeHandler(e.target.value)}}
             
             >

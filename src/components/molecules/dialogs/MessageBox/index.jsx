@@ -1,12 +1,11 @@
 import React from 'react'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 import { Dialog } from '../../Dialog'
 import { Button, ButtonBar } from '../../../atoms'
+import { useRedesignTheme } from '../../../../hooks/theme'
 
 const Text = styled.div`
-    textAlign:'left',
-    
-
+    ${props => props.$rd ? 'text-align: left;' : ''}
 `
 const Header = styled.div`
     display: flex;
@@ -17,12 +16,25 @@ const Header = styled.div`
     text-align: center;
     vertical-align: middle;
     background-color: SlateBlue;
+
+    ${props => props.$rd ? css`
+        height: auto;
+        padding: 1.2vh 1.2vw 0;
+        text-align: left;
+        background: none;
+    ` : ''}
 `
 
 const HeaderText = styled.span`
     color: white;
     text-align:center;
     vertical-align: middle;
+
+    ${props => props.$rd ? css`
+        color: ${props.$rd.palette.text};
+        font-size: ${props.$rd.fontSize.title};
+        font-weight: 600;
+    ` : ''}
 `
 
 const Body = styled.div`
@@ -33,7 +45,12 @@ const Body = styled.div`
     top:0;
     left:0;
     height: calc(100% - 11.7vh);
-    background: ${props => props.theme.title.background??props.background?? 'white'};
+    background: ${props => props.$rd ? 'none' : props.theme.title.background??props.background?? 'white'};
+    ${props => props.$rd ? css`
+        color: ${props.$rd.palette.text};
+        font-size: ${props.$rd.fontSize.body};
+        padding: 1.2vh 1.2vw;
+    ` : ''}
     justify-content:${props => props.$verticallyCentered ? 'center' : undefined};
     text-align: ${props => props.$horizontallyCentered ? 'center' : 'left'};
 
@@ -41,7 +58,12 @@ const Body = styled.div`
 
 export const MessageBox = (props) => {
 
-    const { yes='Yes', no='No', defaultButton='Yes', text, children, width, height='25vh',level=12, onYes , onNo, title,id, noYes, noNo, center} = props
+    const { yes='Yes', no='No', defaultButton='Yes', text, children, width, height='25vh',level=12, onYes , onNo, title,id, noYes, noNo, center, scrim, destructive} = props
+    const rd = useRedesignTheme()
+    const redesign = Boolean(rd)
+    // a destructive confirmation names its action instead of Yes / No
+    const yesLabel = redesign && destructive && yes==='Yes' ? 'Delete' : yes
+    const noLabel = redesign && destructive && no==='No' ? 'Cancel' : no
 
     const onOKHandler = () => {
         if (onYes)
@@ -54,22 +76,30 @@ export const MessageBox = (props) => {
     }
 
     return( 
-        <Dialog id={id??title??'MessageBox'} width={width} height={height} level={level} onESC={onCancelHandler}>
-            <Header className='message-header'>
-                <HeaderText>{title}</HeaderText>
+        <Dialog id={id??title??'MessageBox'} width={width} height={height} level={level} scrim={scrim} onESC={onCancelHandler}>
+            <Header $rd={rd} className='message-header'>
+                <HeaderText $rd={rd}>{title}</HeaderText>
             </Header>
 
-            <Body className='message-body' 
+            <Body $rd={rd} className='message-body' 
                 $verticallyCentered={children===undefined || center }
                 $horizontallyCentered={children===undefined && center }>
-                {text? <Text>{text}</Text> : null}
+                {text? <Text $rd={rd}>{text}</Text> : null}
                 {children}
             </Body>
 
-            <ButtonBar className='message-buttons' justify='center' background='white'>
+            <ButtonBar className='message-buttons' justify={redesign ? 'end' : 'center'} background={redesign ? undefined : 'white'}>
                 
-                    {noYes ? null : <Button text={yes} default={defaultButton===yes} onClick={onOKHandler}/>}
-                    {noNo  ? null : <Button text={no} default={defaultButton===no} onClick={onCancelHandler}/>}
+                    {redesign
+                        // Cancel sits directly left of OK, OK is the primary action
+                        ? <>
+                            {noNo  ? null : <Button text={noLabel} default={defaultButton===no} autoFocus={destructive || defaultButton===no} onClick={onCancelHandler}/>}
+                            {noYes ? null : <Button text={yesLabel} primary={!destructive} danger={destructive} default={defaultButton===yes} autoFocus={!destructive && defaultButton!==no} onClick={onOKHandler}/>}
+                        </>
+                        : <>
+                            {noYes ? null : <Button text={yes} default={defaultButton===yes} onClick={onOKHandler}/>}
+                            {noNo  ? null : <Button text={no} default={defaultButton===no} onClick={onCancelHandler}/>}
+                        </>}
                 
             </ButtonBar>
         </Dialog>

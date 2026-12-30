@@ -5,6 +5,7 @@ import { scrollbarVars } from '../../../utils/scrollbar';
 import { useKey } from '../../../hooks';
 import { EventLogger } from 'gd-eventlog';
 import { useUnmountEffect } from '../../../hooks';
+import { useNewUI } from '../../../hooks/theme';
 
 const Container = styled.div`
     position: fixed;
@@ -19,7 +20,8 @@ const Container = styled.div`
     justify-content: center;
     align-items: center;
     text-align: center;
-    background:none;
+    background: ${props => props.$scrim ? props.theme?.surface?.scrim : 'none'};
+    backdrop-filter: ${props => props.$scrim ? props.theme?.surface?.scrimBlur : 'none'};
 `
 
 const ModalDialog = styled.div`
@@ -37,7 +39,7 @@ const ModalDialog = styled.div`
     border-radius: ${props => props.theme.dialog?.borderRadius} ;
     
     box-shadow: 5px 5px 15px 5px #000000;
-    background: ${props => props.theme.dialog.background};
+    background: ${props => props.$opaque ? props.theme.surface?.panelSolid ?? props.theme.dialog.background : props.theme.dialog.background};
     color: ${props => props.theme.dialog.text};
     ${props => scrollbarVars(props.$scrollbar)}
 `;
@@ -86,6 +88,11 @@ const updateActiveDialog = () => {
 export const Dialog = (props) => {
 
     const logger = new EventLogger('Incyclist')
+
+    // Redesign: a dialog opened during a ride keeps the road visible (no dark background, no blur).
+    // A dialog on a menu page may choose both with `scrim`. With NEW_UI off nothing changes.
+    const redesign = useNewUI()
+    const scrim = redesign && props.scrim===true
 
     // stable for the lifetime of the dialog instance
     const keyRef = useRef(null)
@@ -158,6 +165,8 @@ export const Dialog = (props) => {
 
     const zIndex = props.level!==undefined ?  (props.level+1)*10: props.zIndex || 10;
     const level = (props.level || zIndex/10)-1;       
+    // a dialog on top of another dialog is solid, the busy content below must not show through
+    const opaque = redesign && level>=10
     const height = props.height || `${80-4*level}%`;
     const width = props.width ||  `${80-4*level}%`
     // dialogs are used at the PC, so they get the compact scrollbar - unless they are opened while
@@ -167,8 +176,8 @@ export const Dialog = (props) => {
     if ( !props.flex) {
         return (
             <AppThemeProvider>
-                <Container $zIndex={zIndex} onClick={onOutsideClicked}>
-                <ModalDialog className='dialog'  onClick={(e)=>e.stopPropagation()}
+                <Container $zIndex={zIndex} $scrim={scrim} onClick={onOutsideClicked}>
+                <ModalDialog className='dialog' $opaque={opaque} onClick={(e)=>e.stopPropagation()}
                     width={width} height={height} $scrollbar={scrollbarVariant}>
     
                     {props.title && <TitleBar  className='title-bar'><Text>{props.title}</Text></TitleBar>}
@@ -184,8 +193,8 @@ export const Dialog = (props) => {
     else {
         return ( 
             <AppThemeProvider>
-                <Container $zIndex={zIndex} onClick={onOutsideClicked}>
-                <ModalDialog  className='dialog flex' onClick={(e)=>e.stopPropagation()}
+                <Container $zIndex={zIndex} $scrim={scrim} onClick={onOutsideClicked}>
+                <ModalDialog  className='dialog flex' $opaque={opaque} onClick={(e)=>e.stopPropagation()}
                     width={width} height={height} $scrollbar={scrollbarVariant}>
                 
                     <ContainerArea  $fullsize={!props.title} className='dialog-content'>

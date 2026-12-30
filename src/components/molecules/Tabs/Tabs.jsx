@@ -32,6 +32,23 @@ export class Tabs extends Component {
  
   }
 
+  // arrow keys, Home and End move between tabs (and select them)
+  onKeyDown = (e, children, active) => {
+    const labels = (children??[]).map(c=>c?.props?.label).filter(l=>l!==undefined)
+    if (labels.length===0) return
+    const idx = Math.max(labels.indexOf(active),0)
+    let next
+    if (e.key==='ArrowRight') next = labels[(idx+1)%labels.length]
+    else if (e.key==='ArrowLeft') next = labels[(idx-1+labels.length)%labels.length]
+    else if (e.key==='Home') next = labels[0]
+    else if (e.key==='End') next = labels[labels.length-1]
+    if (next===undefined) return
+    e.preventDefault()
+    this.onClickTabItem(next)
+    const items = e.currentTarget.querySelectorAll('[role=tab]')
+    items[labels.indexOf(next)]?.focus()
+  }
+
   getChildren() {
     const childElements = this.props.children;
     let children;
@@ -58,7 +75,7 @@ export class Tabs extends Component {
 
     return (
       <TabContainer className="tabs" {...containerProps} buttonBar={buttonBar}>
-        <List className="tab-list">
+        <List className="tab-list" role="tablist" onKeyDown={(e)=>this.onKeyDown(e,children,active)}>
           {children.map((child) => {
             if (!child) return null;
             const { label } = child.props;
