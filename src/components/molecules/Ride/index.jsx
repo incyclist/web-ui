@@ -1,4 +1,5 @@
 export * from './InfoText'
+export * from './RouteTitle'
 export * from './CyclingModeIndication'
 export * from './PrevRideInfo'
 export * from './RiderInfo'
