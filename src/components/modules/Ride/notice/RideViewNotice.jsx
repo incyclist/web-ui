@@ -14,6 +14,19 @@ const Container = styled.div`
     z-index: 20;
 `
 
+const Action = styled.button`
+    display: block;
+    margin: 6px auto 0;
+    padding: 0;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.75);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    pointer-events: auto;
+`
+
 const Toast = styled.div`
     background-color: rgba(25,25,25,0.85);
     border: 1.5px solid rgba(255,255,255,0.45);
@@ -34,8 +47,11 @@ const Toast = styled.div`
  * @param {object} [props.notice]    one-shot trigger; a new value shows the message again
  * @param {string} props.message     text to be shown
  * @param {boolean} [props.hidden]   suppresses the notice (e.g. while a dialog is open)
+ * @param {number} [props.timeout]   ms until the notice goes away (default 8000)
+ * @param {string} [props.actionLabel] label of a link below the message (e.g. "Don't show again")
+ * @param {function} [props.onAction]  called when the link is clicked; the notice goes away
  */
-export const RideViewNotice = ({ notice, message, hidden }) => {
+export const RideViewNotice = ({ notice, message, hidden, timeout = DISMISS_AFTER, actionLabel, onAction }) => {
     const [visible, setVisible] = useState(false)
     const timer = useRef(null)
 
@@ -45,7 +61,7 @@ export const RideViewNotice = ({ notice, message, hidden }) => {
 
         clearTimeout(timer.current)
         setVisible(true)
-        timer.current = setTimeout(() => setVisible(false), DISMISS_AFTER)
+        timer.current = setTimeout(() => setVisible(false), timeout)
     }, [notice])
 
     // the timer must survive `notice` going back to undefined, but not the component
@@ -54,7 +70,15 @@ export const RideViewNotice = ({ notice, message, hidden }) => {
     if (!visible || hidden)
         return null
 
+    const onActionClicked = () => {
+        setVisible(false)
+        onAction?.()
+    }
+
     return <Container>
-        <Toast role='status'>{message}</Toast>
+        <Toast role='status'>
+            {message}
+            {actionLabel && onAction ? <Action type='button' onClick={onActionClicked}>{actionLabel}</Action> : null}
+        </Toast>
     </Container>
 }

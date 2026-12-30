@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 
 import { RideViewNotice } from './RideViewNotice'
 
@@ -37,5 +37,26 @@ describe('RideViewNotice', () => {
     test('is not shown while hidden', () => {
         render(<RideViewNotice notice={{ ts: 1 }} message='hello' hidden />)
         expect(screen.queryByText('hello')).toBeNull()
+    })
+
+    test('goes away after the given timeout', () => {
+        render(<RideViewNotice notice={{ ts: 1 }} message='hello' timeout={5000} />)
+        act(() => { vi.advanceTimersByTime(4999) })
+        expect(screen.queryByText('hello')).not.toBeNull()
+        act(() => { vi.advanceTimersByTime(1) })
+        expect(screen.queryByText('hello')).toBeNull()
+    })
+
+    test('the action link closes the notice and calls onAction', () => {
+        const onAction = vi.fn()
+        render(<RideViewNotice notice={{ ts: 1 }} message='hello' actionLabel="Don't show again" onAction={onAction} />)
+        fireEvent.click(screen.getByText("Don't show again"))
+        expect(onAction).toHaveBeenCalledTimes(1)
+        expect(screen.queryByText('hello')).toBeNull()
+    })
+
+    test('no action link without a handler', () => {
+        render(<RideViewNotice notice={{ ts: 1 }} message='hello' actionLabel="Don't show again" />)
+        expect(screen.queryByText("Don't show again")).toBeNull()
     })
 })

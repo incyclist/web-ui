@@ -10,14 +10,6 @@ import { EventLogger } from 'gd-eventlog';
 
 
 
-/** credits of the 3D world of the ride */
-const Credits = styled.div`
-    padding: 0.6vh 1.5vw;
-    font-size: 1.6vh;
-    text-align: center;
-    opacity: 0.75;
-`
-
 /** why the app ended the ride (e.g. the 3D world cannot be shown any more) */
 const EndReason = styled.div`
     padding: 1.2vh 1.5vw;
@@ -197,7 +189,6 @@ export class ActiveRideSettings extends React.Component {
                         
                     </Tabs>
                 
-                {this.props.credits?.length ? <Credits className='world-credits'>Map data: {this.props.credits.join(' · ')}</Credits> : null}
                 {!showActivity || this.state.area!=='Activity' ? 
                 <ButtonBar justify='center'>
                     

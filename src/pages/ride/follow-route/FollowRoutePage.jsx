@@ -17,12 +17,14 @@ import { ShiftingControl } from "../../../components/modules/shifting/control";
 
 export const PAGE_ID = 'Ride'
 const CAMERA_SOUND = 'sounds/camera-shutter.mp3';
+/** how long the credits of a 3D world stay on screen */
+const WORLD_CREDITS_TIMEOUT = 5000;
 export const cameraSound = new Audio(CAMERA_SOUND);
 
 
 export const FollowRouteRidePage = ( { workout, activity, route, state,initialized,startOverlayProps= {},
                                        position, markers, hideAll,rideView,world,worldNotice,realityFactor,startPos, endPos,
-                                       displayObserver, onDisplayEvent,displayPosition, sideViews, svInitAllowed, rideViewNotice, svCoverageNotice, svHasCoverage, rideViewRestrictionNotice, onRideViewNoticeAction, onRideViewNoticeClosed,
+                                       displayObserver, onDisplayEvent,displayPosition, sideViews, svInitAllowed, rideViewNotice, svCoverageNotice, svHasCoverage, rideViewRestrictionNotice, onRideViewNoticeAction, onRideViewNoticeClosed, onHideWorldCredits,
                                        map,upcomingElevation,totalElevation,dbColumns,xScale, yScale,
                                        prevRides,nearbyRides, showShiftingButtons, showDashboard, showWorkout,
                                        screenshotRequested, onScreenshot, onSettings,
@@ -50,7 +52,7 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
 
     // worldNotice is read-once, so it is captured here (errors while starting are reported by the start overlay, a world that is gone ends the ride)
     const [worldToast, setWorldToast] = useState(undefined)
-    useEffect( ()=> { if (worldNotice) setWorldToast({ ts: worldNotice.ts, text: worldNotice.text }) }, [worldNotice])
+    useEffect( ()=> { if (worldNotice) setWorldToast({ ts: worldNotice.ts, text: worldNotice.text, canHide: worldNotice.canHide }) }, [worldNotice])
 
     const opacity = rideView==='map' ? 1 : 0.6
 
@@ -104,7 +106,9 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
                 <ErrorBoundary hideOnError>
                         {!isReady ? <View/> : null}
 
-                        <RideViewNotice notice={worldToast} message={worldToast?.text} />
+                        <RideViewNotice notice={worldToast} message={worldToast?.text}
+                            timeout={worldToast?.canHide ? WORLD_CREDITS_TIMEOUT : undefined}
+                            actionLabel={worldToast?.canHide ? "Don't show again" : undefined} onAction={onHideWorldCredits} />
                         {fallbackNoticeKey ? <InfoText text="Street View isn't available right now. Showing the Map instead." routeDistance={fallbackNoticeKey} timeout={8000} /> : null}
                         {coverageNoticeKey && svHasCoverage!==true ? <InfoText text="No Street View imagery at this location." routeDistance={coverageNoticeKey} timeout={8000} /> : null}
                         <RideViewRestrictionNotice notice={rideViewRestrictionNotice} onAction={onRideViewNoticeAction} onClose={onRideViewNoticeClosed} />
