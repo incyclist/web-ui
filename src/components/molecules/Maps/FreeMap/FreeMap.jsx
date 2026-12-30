@@ -46,6 +46,9 @@ const FreeMapListeners = (props) => {
     const map = useMapEvents( {
         zoomlevelschange:(...args)=> {
             console.log('# zoom changed', ...args)
+        },
+        zoomend:()=> {
+            props.onZoomChanged?.(map.getZoom())
         }
     })
     try {
@@ -442,7 +445,7 @@ export  class FreeMap  extends React.Component {
                     style={{ width,height}}
                     {...mapProps}                                        
                 >
-                    <FreeMapListeners center={mapProps?.center} zoom={mapProps?.zoom}/>
+                    <FreeMapListeners center={mapProps?.center} zoom={mapProps?.zoom} onZoomChanged={this.props.onZoomChanged}/>
                     <FreeMapResizeHandler/>
                     <TileLayer
                         {...tileConfig}

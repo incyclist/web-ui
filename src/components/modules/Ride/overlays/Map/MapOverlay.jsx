@@ -2,7 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import {Marker} from 'react-leaflet';
 import L from 'leaflet'
-import { getPointAtDistance, useAvatars } from 'incyclist-services';
+import { getPointAtDistance, useAvatars, useUserSettings } from 'incyclist-services';
 import { ErrorBoundary, avatarIconHtml } from '../../../../atoms';
 import {FreeMap} from '../../../../molecules/Maps';
 import { EventLogger } from 'gd-eventlog';
@@ -65,6 +65,38 @@ export class MapOverlay extends React.Component {
 
         this.isLegacy = false
         this.prevCenter;
+        this.savedZoom = this.loadZoom()
+        this.onZoomChanged = this.saveZoom.bind(this)
+    }
+
+    loadZoom() {
+        const {zoomSettingsKey} = this.props
+        if (!zoomSettingsKey)
+            return undefined
+
+        try {
+            const zoom = Number(useUserSettings().get(zoomSettingsKey, null))
+            return zoom>0 ? zoom : undefined
+        }
+        catch(err) {
+            this.logger.logEvent( {message:'error',fn:'loadZoom',error:err.message, stack:err.stack})
+            return undefined
+        }
+    }
+
+    saveZoom(zoom) {
+        const {zoomSettingsKey} = this.props
+        if (!zoomSettingsKey || !(zoom>0) || zoom===this.savedZoom)
+            return
+
+        try {
+            this.savedZoom = zoom
+            useUserSettings().set(zoomSettingsKey, zoom)
+            this.logger.logEvent( {message:'map zoom changed', zoom, eventSource:'user'})
+        }
+        catch(err) {
+            this.logger.logEvent( {message:'error',fn:'saveZoom',error:err.message, stack:err.stack})
+        }
     }
    
 
@@ -114,7 +146,8 @@ export class MapOverlay extends React.Component {
 
 
             const {routeData,options,preview, startPos,endPos,position,viewport,bounds,onViewportChange }= this.props;
-            const viewportOverwrite = this.isLegacy ? true : this.props.viewportOverwrite
+            const useSavedZoom = this.savedZoom!==undefined && !viewport
+            const viewportOverwrite = this.isLegacy || useSavedZoom ? true : this.props.viewportOverwrite
 
 
             let center = this.props.center ?? position ?? this.prevCenter
@@ -132,7 +165,8 @@ export class MapOverlay extends React.Component {
                 <DetailedMapArea className='map'>
                     <ErrorBoundary hideOnError>
                         <FreeMap 
-                            viewport={viewport}
+                            viewport={useSavedZoom ? {zoom:this.savedZoom} : viewport}
+                            onZoomChanged={this.onZoomChanged}
                             bounds={bounds}
                             viewportOverwrite = {viewportOverwrite}
                             routeData={routeData}

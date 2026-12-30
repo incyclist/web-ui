@@ -107,7 +107,7 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
                                 onScreenshot={onScreenshot} onSettings={onSettings}/>           
 
                             {/* overlays */}
-                            {map?.show ? <MapOverlay foldId='map' fold={'top-right'}  opacity={1.0} markers = {markers} preview={false} freeRide={false} 
+                            {map?.show ? <MapOverlay foldId='map' fold={'top-right'}  opacity={1.0} zoomSettingsKey='preferences.rideMapZoom' markers = {markers} preview={false} freeRide={false} 
                                 minimized = {map?.minimized}
                                 top = {0} left={0} height={'30vh'} width={'20vw'}
                                 routeData={route.details} position={position} startPos={startPos} endPos={endPos} 
