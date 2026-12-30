@@ -154,6 +154,19 @@ describe('Video reload', () => {
         expect(play).not.toHaveBeenCalled()
     })
 
+    test('failed play() calls from before the reload do not delay the playback', async () => {
+        const video = setup()
+        play.mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        await act(async () => { observer.emit('rate-update', 1.5) })
+        play.mockReset()
+        play.mockResolvedValue(undefined)
+
+        act(() => { observer.emit('reload', 120) })
+        fireEvent.loadedMetadata(video)
+
+        expect(play).toHaveBeenCalledTimes(1)
+    })
+
     test('reports no playback position while loading', () => {
         const onPlaybackUpdate = vi.fn()
         const video = setup({ onPlaybackUpdate })
