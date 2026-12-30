@@ -196,7 +196,8 @@ export const RidePage = ({simulate}) => {
     const selectPage = ()=> {
         switch (getRideType()) {
             case 'Workout': return WorkoutRidePage;
-            case 'GPX': return FollowRouteRidePage;
+            case 'GPX':
+            case 'World': return FollowRouteRidePage;
             case 'Free-Ride': return FreeRideRidePage;
             case 'Video': return VideoRidePage
             default: 
@@ -239,6 +240,7 @@ export const RidePage = ({simulate}) => {
             if (rideState === 'Finished') {
                 selected = 'Activity';
                 additionalProps.finished = true;
+                if (options.endReason) additionalProps.endReason = options.endReason;
             }
 
             // e.g. the rider wants to add a Maps API key from the Street View explanation
@@ -315,6 +317,10 @@ export const RidePage = ({simulate}) => {
 
     const onRideViewNoticeClosed = useCallback(() => {
         ride.onRideViewNoticeClosed()
+    },[ride])
+
+    const onHideWorldCredits = useCallback(() => {
+        ride.hideWorldCredits()
     },[ride])
 
     const closeSettings = useCallback(() => {
@@ -449,7 +455,7 @@ export const RidePage = ({simulate}) => {
             observer.on('state-update', (newState) => {
                 const props = ride.getDisplayProperties();
                 if (props.state === 'Finished' || props.state === 'Paused') {
-                    openSettings(props.state);
+                    openSettings(props.state, { endReason: props.endReason });
                 }
                 else if (props.state === 'Active') {
                     closeSettings();
@@ -521,6 +527,7 @@ export const RidePage = ({simulate}) => {
             onFreeRideOptionSelected={onFreeRideOptionSelected}    
             onRideViewNoticeAction={onRideViewNoticeAction}
             onRideViewNoticeClosed={onRideViewNoticeClosed}
+            onHideWorldCredits={onHideWorldCredits}
             onBack={onBack}
             onPairing={onPairing}
             logger={logger}    

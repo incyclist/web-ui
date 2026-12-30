@@ -53,6 +53,17 @@ describe('StartRideOverlay', () => {
             expect(screen.getByText('no map')).not.toBeNull()
         })
 
+        test('a map error without retry offers Cancel only; a world that timed out offers Try again', () => {
+            const onRetry = vi.fn()
+            const { unmount } = render(<StartRideOverlay mode='World' startPhase='content' mapStateError='took too long' devices={[trainer()]} onRetry={onRetry} />)
+            expect(screen.queryByText('Try again')).toBeNull()
+            unmount()
+
+            render(<StartRideOverlay mode='World' startPhase='content' mapStateError='took too long' mapStateRetry devices={[trainer()]} onRetry={onRetry} />)
+            fireEvent.click(screen.getByText('Try again'))
+            expect(onRetry).toHaveBeenCalledTimes(1)
+        })
+
         test('video error shows video error screen', () => {
             render(<StartRideOverlay mode='Video' startPhase='content' videoState='Start:Failed' videoStateError='bad file' devices={[trainer()]} />)
             expect(screen.getByText('bad file')).not.toBeNull()
@@ -212,6 +223,8 @@ describe('StartRideOverlay', () => {
             expect(getPhaseHeading('ready')).toBe('Ready to ride')
             expect(getPhaseHeading('content', { kind: 'map' })).toBe('Loading map ...')
             expect(getPhaseHeading('content', { kind: 'satellite' })).toBe('Loading map ...')
+            expect(getPhaseHeading('content', { kind: 'world', worldLoad: { phase: 'loading' } })).toBe('Loading 3D world ...')
+            expect(getPhaseHeading('content', { kind: 'world', worldLoad: { phase: 'preparing' } })).toBe('Preparing 3D world ...')
             expect(getPhaseHeading('content', { kind: 'streetview' })).toBe('Preparing Street View ...')
             expect(getPhaseHeading('content', { kind: 'video' })).toBe('Loading video ...')
             expect(getPhaseHeading('content', { kind: 'video', progress: {} })).toBe('Preparing video ...')

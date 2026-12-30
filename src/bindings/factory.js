@@ -20,6 +20,7 @@ import getAntBinding from "./devices/ant"
 import getBleBinding from "./devices/ble"
 import getDirectConnectBinding from "./devices/wifi"
 import { getLocalLinkBinding } from "./local-link"
+import { getArchiveBinding } from "./archive"
 
 export class BindingFactory {
 
@@ -47,6 +48,7 @@ export class BindingFactory {
             bindings.ble = getBleBinding()
             bindings.wifi = getDirectConnectBinding() 
             bindings.localLink = getLocalLinkBinding()
+            bindings.archive = getArchiveBinding()
 
             return bindings
             

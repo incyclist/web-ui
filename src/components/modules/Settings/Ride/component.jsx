@@ -4,7 +4,7 @@ import {EventLogger} from 'gd-eventlog'
 import { getCoachesService, MAPS_KEY_HELP_URL, MAPS_KEY_TEXTS, useGoogleMaps, useRideDisplay, useRideSettingsDisplay, useRouteList, useUserSettings } from 'incyclist-services';
 
 import { AppThemeProvider } from '../../../../theme';
-import { EditNumber,Button, Row, CheckBox, EditText, Column,Text, LinkButton} from '../../../atoms';
+import { EditNumber,Button, Row, CheckBox, EditText, Column,Text, LinkButton, SingleSelect} from '../../../atoms';
 import { DynamicCoachList,DynamicCoachEdit } from '../../Coaches';
 import { RIDE_MODES, RIDEVIEW } from './consts';
 import { isValidGoogleMapsKeyFormat, maskGoogleMapsKey } from './validations';
@@ -106,6 +106,13 @@ export class RideSettings extends React.Component {
 
     }
 
+    onWorldQualityChanged(value) {
+        this.logger.logEvent( {message: 'select changed',select:'3D world quality',value, eventSource:'user'})
+
+        this.rideSettings.setWorldQuality(value)
+        this.setState({renderKey:Date.now()})
+    }
+
     onVideoSoundChanged(enabled) {
         this.settings.set('preferences.video.sound',enabled)
         this.setState({videoSound:enabled},()=>{
@@ -190,16 +197,16 @@ export class RideSettings extends React.Component {
         const {rideMode: legacyRideMode,isRide,focusMapsKey,onRideViewHelp} = this.props;
 
         // services decide which views are selectable (e.g. not in a simulated ride) and why
-        const {rideView, rideViewOptions, rideViewHelp} = this.rideSettings.getDisplayProps()
+        const {rideView, rideViewOptions, rideViewHelp, worldQuality} = this.rideSettings.getDisplayProps()
         const mapsKeyPendingRestart = this.googleMaps.isPersonalApiKeyPendingRestart()
         const rideMode = this.ride.getRideType();
 
-        const hasElevation  =  (rideMode==='GPX' || rideMode==='Video' || /* legacy ...*/legacyRideMode===RIDE_MODES.FOLLOW_ROUTE || legacyRideMode===RIDE_MODES.VIDEO )
+        const hasElevation  =  (rideMode==='GPX' || rideMode==='World' || rideMode==='Video' || /* legacy ...*/legacyRideMode===RIDE_MODES.FOLLOW_ROUTE || legacyRideMode===RIDE_MODES.VIDEO )
 
 
         const isVideo = rideMode==='Video' || legacyRideMode===RIDE_MODES.VIDEO
 
-        const props = {isRide,legacyRideMode,rideMode, rideView, rideViewOptions, rideViewHelp, hasElevation, reality, coachSupported, isVideo, videoSound,mapsApiKey,
+        const props = {isRide,legacyRideMode,rideMode, rideView, rideViewOptions, rideViewHelp, worldQuality, hasElevation, reality, coachSupported, isVideo, videoSound,mapsApiKey,
             mapsKeyPendingRestart, focusMapsKey }
         return <RideSettingsView {...props} 
             showCoachEditDialog= {this.state.showCoachEditDialog}
@@ -207,6 +214,7 @@ export class RideSettings extends React.Component {
             onRideViewSelected={this.onRideViewSelected.bind(this)}
             onChangeRealityFactor={this.onChangeRealityFactor.bind(this)}
             onVideoSoundChanged={this.onVideoSoundChanged.bind(this)}
+            onWorldQualityChanged={this.onWorldQualityChanged.bind(this)}
             onCoachEditDone = {this.onCoachEditDone.bind(this)}
             onMapsApiKeyChanged= {this.onMapsApiKeyChanged.bind(this)}
             onRideViewHelp={onRideViewHelp}
@@ -239,7 +247,7 @@ export const RideSettingsView = ( props)=> {
     const {legacyRideMode, rideMode, rideView, hasElevation, reality=100, coachSupported,showCoachEditDialog,coachEditDialogProps,
         isRide=false,isVideo, videoSound=false,
         mapsApiKey, onMapsApiKeyChanged, mapsKeyPendingRestart=false, focusMapsKey=false,
-        rideViewOptions, rideViewHelp, onRideViewHelp,
+        rideViewOptions, rideViewHelp, onRideViewHelp, worldQuality, onWorldQualityChanged,
         onRideViewSelected,onChangeRealityFactor,onVideoSoundChanged,onCoachEditDone,onAddCoach
     } = props
 
@@ -324,6 +332,21 @@ export const RideSettingsView = ( props)=> {
                         {mapsKeyPendingRestart ? 
                             <Hint style={{color:'#2e9e44', fontWeight:'bold', opacity:1}}>{MAPS_KEY_TEXTS.pendingRestart}</Hint> : null}
                     </HintIndent>
+                    </>
+                    : null }
+
+                { worldQuality ?
+                    <>
+                        <Row>
+                            <Header>3D Worlds</Header>
+                        </Row>
+                        <SingleSelect label='Quality' labelPosition='before' labelWidth='15ch' selected={worldQuality.value}
+                            options={worldQuality.options.map(o => o.value)}
+                            optionLabels={Object.fromEntries(worldQuality.options.map(o => [o.value, o.label]))}
+                            onValueChange={onWorldQualityChanged} />
+                        <HintIndent>
+                            <Hint>Applies to the next ride. Automatic picks what suits this computer.</Hint>
+                        </HintIndent>
                     </>
                     : null }
 

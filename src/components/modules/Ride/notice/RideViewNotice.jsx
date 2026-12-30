@@ -15,6 +15,19 @@ const Container = styled.div`
     z-index: 20;
 `
 
+const Action = styled.button`
+    display: block;
+    margin: 6px auto 0;
+    padding: 0;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.75);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    pointer-events: auto;
+`
+
 const Toast = styled.div`
     background-color: rgba(25,25,25,0.85);
     border: 1.5px solid rgba(255,255,255,0.45);
@@ -37,8 +50,10 @@ const Toast = styled.div`
  * @param {boolean} [props.hidden]   suppresses the notice (e.g. while a dialog is open)
  * @param {boolean} [props.prominent]  large enough to be read from the bike, above the elevation profile
  * @param {number} [props.dismissAfter]  time (in ms) after which the message disappears
+ * @param {string} [props.actionLabel] label of a link below the message (e.g. "Don't show again")
+ * @param {function} [props.onAction]  called when the link is clicked; the notice goes away
  */
-export const RideViewNotice = ({ notice, message, hidden, prominent = false, dismissAfter = DISMISS_AFTER }) => {
+export const RideViewNotice = ({ notice, message, hidden, prominent = false, dismissAfter = DISMISS_AFTER, actionLabel, onAction }) => {
     const [visible, setVisible] = useState(false)
     const timer = useRef(null)
 
@@ -57,7 +72,15 @@ export const RideViewNotice = ({ notice, message, hidden, prominent = false, dis
     if (!visible || hidden)
         return null
 
+    const onActionClicked = () => {
+        setVisible(false)
+        onAction?.()
+    }
+
     return <Container $prominent={prominent}>
-        <Toast $prominent={prominent} role='status'>{message}</Toast>
+        <Toast $prominent={prominent} role='status'>
+            {message}
+            {actionLabel && onAction ? <Action type='button' onClick={onActionClicked}>{actionLabel}</Action> : null}
+        </Toast>
     </Container>
 }

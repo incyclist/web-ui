@@ -366,9 +366,9 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
     }
 
     const getRouteType = () => {
-        const {isLoop,hasVideo} = routeDescr
+        const {isLoop,hasVideo,hasWorld} = routeDescr
 
-        let routeType = `${hasVideo?'Video':'GPX'} - ${isLoop? 'Loop':'Point to Point'}`
+        let routeType = `${hasVideo?'Video':(hasWorld?'3D World':'GPX')} - ${isLoop? 'Loop':'Point to Point'}`
         return routeType
     }
 
@@ -430,7 +430,9 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
         return `${gradientPart}This ride records ${smoothedElevationValue} ${elevationUnit} elevation gain instead of ${routeElevation} ${elevationUnit}.`
     }
 
-    const {previewUrl,videoUrl,videoFormat,isLocal,requiresDownload,isDownloaded, hasVideo}   = routeDescr||{}
+    const {previewUrl,videoUrl,videoFormat,isLocal,requiresDownload,isDownloaded, hasVideo, hasWorld}   = routeDescr||{}
+    // a 3D world shows its preview picture like a video route; without one the GPX track and the profile are shown
+    const worldPreview = Boolean(hasWorld && previewUrl)
     const localVideoFile = hasVideo && ( isLocal  && !videoUrl?.startsWith('http'))
 
     const showStopDownload = downloadOngoing && !requestVideoDir && ( downloadProgress!==100 && downloadError===undefined)
@@ -507,7 +509,7 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
 
                 </Preview>
                 <Preview position='right'>
-                        {previewUrl&&!videoMissing&&hasVideo  ? <Image width='100%' height={points  ? 'calc(100% - 3vh)' : '100%'} src={previewUrl}/>
+                        {previewUrl&&!videoMissing&&(hasVideo||worldPreview)  ? <Image width='100%' height={points  ? 'calc(100% - 3vh)' : '100%'} src={previewUrl}/>
                         : null}
 
                         {!previewUrl&&videoUrl&&!videoChecking&&!videoMissing ? <VideoPreview url={videoUrl} background='none' autoPlay={false}/>
@@ -548,7 +550,7 @@ export const RouteDetails = ( {route, markers,segment, startPos,endPos,realityFa
                             // route keeps its still and its strip; a GPX route gets the panel's
                             // otherwise-empty space, in every state, Off included (never both 30%
                             // and 100% for the same route - that was the resize this replaces)
-                            <ElevationContainer height={hasVideo ? '30%' : '100%'} dimmed={smoothingComputing}>
+                            <ElevationContainer height={(hasVideo||worldPreview) ? '30%' : '100%'} dimmed={smoothingComputing}>
                                 <GraphSlot>
                                     <ElevationGraph zoneCalc={{speed:20,weight:85,ftp:226,realityFactor:data?.realityFactor}} position={data.startPos}
                                                     routeData={profileRouteData} dataVersion={profileVersion}

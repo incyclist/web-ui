@@ -109,12 +109,13 @@ export const RouteItem = ( props) => {
     const height = dimensions.height*0.07; // 7vh
     const width = height *2;
 
-    const { id, title,country,distance,totalDistance,elevation,totalElevation,previewUrl,ready, hasVideo,isLoop,isDemo,isNew,source,cntActive, shape, canDelete } = props
+    const { id, title,country,distance,totalDistance,elevation,totalElevation,previewUrl,ready, hasVideo, hasWorld,isLoop,isDemo,isNew,source,cntActive, shape, canDelete } = props
     // the shape store's decimated points are preferred over a full details load - see RouteListService.requestRouteDetails()
     const points = shape ?? loadedPoints ?? props.points
 
-    const renderImage = hasVideo && ready && previewUrl!==undefined
-    const renderMap   = !hasVideo
+    // a 3D world shows its preview picture when it has one, otherwise the GPX track
+    const renderImage = (hasVideo || hasWorld) && ready && previewUrl!==undefined
+    const renderMap   = !hasVideo && !renderImage
 
     if (props.outsideFold) {
         return <RouteItemSkeleton onClick={ onContainerClicked} />
@@ -217,7 +218,7 @@ export const RouteItem = ( props) => {
                     <Row height='3.5vh' width='100%'> 
                         <Column width='1vw'/>
                         <Column width='4vw' justify='center' align='center'>  <Flag height={height/4} code={country}></Flag> </Column>
-                        <Column width='10vw' justify='center' align='center'> <Text width='10vw' text={hasVideo ? 'Video' : 'GPX'} /> </Column>
+                        <Column width='10vw' justify='center' align='center'> <Text width='10vw' text={hasVideo ? 'Video' : (hasWorld ? '3D' : 'GPX')} /> </Column>
                         <Column width='20vw' justify='center' align='center'> <Text width='20vw' text={isLoop ? 'Loop' : 'Point to Point'} /> </Column>
                     </Row>
                 </DataContainer>

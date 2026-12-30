@@ -228,7 +228,7 @@ const formatMetric = (formatted, value, divisor, unit, digits) => {
 
 export const RouteTileSummaryView = (props) => {
     const { id, title = 'Untitled route', country, distance, elevation, totalDistance, totalElevation,
-        previewUrl, visible, hasVideo, isDemo, isNew, cntActive, videoPill, sourceLabel,
+        previewUrl, visible, hasVideo, hasWorld, isDemo, isNew, cntActive, videoPill, sourceLabel,
         shape, details = {}, canDelete = false, buttonText = 'View details', onClick, onOK, onDelete, layout } = props
     const list = layout === 'list'
     const [imageFailed, setImageFailed] = useState(false)
@@ -238,7 +238,7 @@ export const RouteTileSummaryView = (props) => {
     const points = hasShape ? shape : (details.points ?? props.points ?? [])
     const coordinates = useMemo(() => validCoordinates(points), [points])
     const isVideo = Boolean(hasVideo)
-    const renderImage = isVideo && previewUrl && !imageFailed
+    const renderImage = (isVideo || hasWorld) && previewUrl && !imageFailed
     const renderMap = !renderImage && coordinates.length >= 2
     const location = countryLabel(country)
     const logger = new EventLogger('Incyclist')
@@ -282,7 +282,7 @@ export const RouteTileSummaryView = (props) => {
                 {renderImage ? <img src={previewUrl} alt={title} onError={() => setImageFailed(true)} draggable={false} /> :
                     renderMap ? <MapPreview><FreeMap noAttribution scrollWheelZoom={false} zoomControl={false} points={coordinates} startPos={0} draggable={false} /></MapPreview> :
                         <Placeholder>{details.loading ? <Loader size={26} /> : <><img src='images/route.svg' alt='' width='28' height='28' /><span>{isVideo ? 'Video Route' : 'Map unavailable'}</span></>}</Placeholder>}
-                <MediaBadge>{isVideo ? <><PlayIcon size={12} /> VIDEO</> : 'GPX'}</MediaBadge>
+                <MediaBadge>{isVideo ? <><PlayIcon size={12} /> VIDEO</> : (hasWorld ? '3D' : 'GPX')}</MediaBadge>
                 {!list ? <StatusRow>{statuses}</StatusRow> : null}
             </Preview>
             <Body $list={list}>

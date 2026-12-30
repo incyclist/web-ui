@@ -33,6 +33,16 @@ describe('RouteTileSummary', () => {
         expect(screen.getByTestId('map')).toHaveAttribute('data-points', '2')
     })
 
+    test('a 3D world shows its preview picture, and the GPX track when it has none', () => {
+        const { unmount } = render(<RouteTileSummary {...props} hasWorld previewUrl='https://example.com/world.jpg' shape={points} />)
+        expect(screen.getByRole('img', { name: 'Col de la Madone' })).toHaveAttribute('src', 'https://example.com/world.jpg')
+        expect(screen.getByText('3D')).toBeInTheDocument()
+        unmount()
+
+        render(<RouteTileSummary {...props} hasWorld shape={points} />)
+        expect(screen.getByTestId('map')).toBeInTheDocument()
+    })
+
     test('renders a GPX map and elevation profile when shape data is available', () => {
         render(<RouteTileSummary {...props} shape={points} />)
         expect(screen.getByTestId('map')).toBeInTheDocument()
