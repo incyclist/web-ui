@@ -107,7 +107,7 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
                         {!isReady ? <View/> : null}
 
                         <RideViewNotice notice={worldToast} message={worldToast?.text}
-                            timeout={worldToast?.canHide ? WORLD_CREDITS_TIMEOUT : undefined}
+                            dismissAfter={worldToast?.canHide ? WORLD_CREDITS_TIMEOUT : undefined}
                             actionLabel={worldToast?.canHide ? "Don't show again" : undefined} onAction={onHideWorldCredits} />
                         {fallbackNoticeKey ? <InfoText text="Street View isn't available right now. Showing the Map instead." routeDistance={fallbackNoticeKey} timeout={8000} /> : null}
                         {coverageNoticeKey && svHasCoverage!==true ? <InfoText text="No Street View imagery at this location." routeDistance={coverageNoticeKey} timeout={8000} /> : null}

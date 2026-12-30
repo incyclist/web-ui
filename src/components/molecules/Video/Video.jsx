@@ -165,6 +165,8 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
         if (rate===undefined || rate===null || isNaN(rate) || !isFinite(rate))    
             return
 
+        refInfo.current.requestedRate = rate
+
         // rates below the supported range would throw
         const effectiveRate = clampPlaybackRate(rate)
 
@@ -204,10 +206,35 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
 
     },[refVideo])
 
+    // loads the video again, for a player which does not react anymore (decided by services)
+    const reload = useCallback( (time) => {
+        if (!refVideo.current || !Number.isFinite(time))
+            return
+
+        refInfo.current.reloadTime = time
+        refInfo.current.playing = false
+        refInfo.current.canPlay = true
+        refVideo.current.load()
+    },[])
+
+    // continues at the requested position and rate, once the reloaded video is available
+    const continueAfterReload = () => {
+        const rate = refInfo.current.requestedRate
+        setTime(refInfo.current.reloadTime)
+        delete refInfo.current.reloadTime
+
+        if (rate===0)
+            return
+
+        if (rate>0)
+            refVideo.current.playbackRate = clampPlaybackRate(rate)
+        startPlay()
+    }
+
     const onTimeUpdate = () => {
 
-
-        if (typeof onPlaybackUpdate!=='function' || refInfo.current.ended)
+        // while the video is loaded again, the element reports the start of the video
+        if (typeof onPlaybackUpdate!=='function' || refInfo.current.ended || refInfo.current.reloadTime!==undefined)
             return
 
         const time = refVideo.current?.currentTime
@@ -231,6 +258,11 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
     const onLoadedMetadata = (e) => {
         if (!refVideo.current)
             refVideo.current = e.target
+
+        if (refInfo.current.reloadTime!==undefined) {
+            continueAfterReload()
+            return
+        }
         
         refInfo.current.stopFrameMonitor?.()
         refInfo.current.stopFrameMonitor = createFrameGapMonitor({ video:refVideo.current, log:logEvent,
@@ -335,11 +367,12 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
             observer
                 .on('rate-update',setRate)
                 .on('time-update',setTime)
+                .on('reload',reload)
                 
 
 
         setState({mounted:true})
-    },[observer, setRate, setTime, src, startTime, state])
+    },[observer, reload, setRate, setTime, src, startTime, state])
 
     // start time changes
     useEffect( ()=>{

@@ -7,7 +7,8 @@ const Container = styled.div`
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 8vh;
+    /* the prominent notice leaves the elevation profile (12vh) visible */
+    bottom: ${props => props.$prominent ? '14vh' : '8vh'};
     display: flex;
     justify-content: center;
     pointer-events: none;
@@ -32,9 +33,9 @@ const Toast = styled.div`
     border: 1.5px solid rgba(255,255,255,0.45);
     border-radius: 12px;
     padding: 10px 20px;
-    max-width: 90%;
+    max-width: ${props => props.$prominent ? '46vw' : '90%'};
     color: white;
-    font-size: 16px;
+    font-size: ${props => props.$prominent ? 'max(24px, 3vh)' : '16px'};
     text-align: center;
 `
 
@@ -47,11 +48,12 @@ const Toast = styled.div`
  * @param {object} [props.notice]    one-shot trigger; a new value shows the message again
  * @param {string} props.message     text to be shown
  * @param {boolean} [props.hidden]   suppresses the notice (e.g. while a dialog is open)
- * @param {number} [props.timeout]   ms until the notice goes away (default 8000)
+ * @param {boolean} [props.prominent]  large enough to be read from the bike, above the elevation profile
+ * @param {number} [props.dismissAfter]  time (in ms) after which the message disappears
  * @param {string} [props.actionLabel] label of a link below the message (e.g. "Don't show again")
  * @param {function} [props.onAction]  called when the link is clicked; the notice goes away
  */
-export const RideViewNotice = ({ notice, message, hidden, timeout = DISMISS_AFTER, actionLabel, onAction }) => {
+export const RideViewNotice = ({ notice, message, hidden, prominent = false, dismissAfter = DISMISS_AFTER, actionLabel, onAction }) => {
     const [visible, setVisible] = useState(false)
     const timer = useRef(null)
 
@@ -61,8 +63,8 @@ export const RideViewNotice = ({ notice, message, hidden, timeout = DISMISS_AFTE
 
         clearTimeout(timer.current)
         setVisible(true)
-        timer.current = setTimeout(() => setVisible(false), timeout)
-    }, [notice])
+        timer.current = setTimeout(() => setVisible(false), dismissAfter)
+    }, [notice, dismissAfter])
 
     // the timer must survive `notice` going back to undefined, but not the component
     useEffect(() => () => clearTimeout(timer.current), [])
@@ -75,8 +77,8 @@ export const RideViewNotice = ({ notice, message, hidden, timeout = DISMISS_AFTE
         onAction?.()
     }
 
-    return <Container>
-        <Toast role='status'>
+    return <Container $prominent={prominent}>
+        <Toast $prominent={prominent} role='status'>
             {message}
             {actionLabel && onAction ? <Action type='button' onClick={onActionClicked}>{actionLabel}</Action> : null}
         </Toast>
