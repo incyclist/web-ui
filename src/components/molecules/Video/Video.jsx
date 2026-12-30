@@ -222,6 +222,8 @@ export const Video = ( { src, startTime, observer, width, height,muted=true,loop
         const rate = refInfo.current.requestedRate
         setTime(refInfo.current.reloadTime)
         delete refInfo.current.reloadTime
+        // play() calls that failed before (or because of) the reload must not delay or block the next one
+        refTracker.current = createPlayFailureTracker()
 
         if (rate===0)
             return
