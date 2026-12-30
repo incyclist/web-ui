@@ -3,7 +3,8 @@ import { describe, test, expect, vi, beforeEach } from 'vitest'
 const { hasFeatureMock, apiMock } = vi.hoisted(() => ({
     hasFeatureMock: vi.fn(),
     apiMock: {
-        openFileDialog: vi.fn()
+        openFileDialog: vi.fn(),
+        ui: { setRunInBackground: vi.fn() }
     }
 }))
 
@@ -139,5 +140,22 @@ describe('getDirectoryDisplayName()', () => {
     test('returns undefined for an empty path', () => {
         expect(getDirectoryDisplayName('')).toBeUndefined()
         expect(getDirectoryDisplayName(undefined)).toBeUndefined()
+    })
+})
+
+describe('NativeUiService.setRunInBackground()', () => {
+
+    beforeEach(() => { vi.clearAllMocks() })
+
+    test('is passed to the desktop app', () => {
+        hasFeatureMock.mockImplementation(name => name === 'ui.runInBackground')
+        NativeUiService.getInstance().setRunInBackground(true)
+        expect(apiMock.ui.setRunInBackground).toHaveBeenCalledWith(true)
+    })
+
+    test('is ignored by desktop apps which do not support it', () => {
+        hasFeatureMock.mockReturnValue(false)
+        NativeUiService.getInstance().setRunInBackground(true)
+        expect(apiMock.ui.setRunInBackground).not.toHaveBeenCalled()
     })
 })
