@@ -87,6 +87,13 @@ export default class NativeUiService   {
     }
 
 
+    /** keeps the window running at normal speed while it is minimised or covered (used while riding) */
+    setRunInBackground(enabled) {
+        if (hasFeature('ui.runInBackground')) {
+            api.ui.setRunInBackground(enabled);
+        }
+    }
+
     async takeScreenshot( props = {}) {
         if ( hasFeature('ui.screenshot')) {
             return api.ui.takeScreenshot(props)
