@@ -8,7 +8,7 @@ import { Center, ErrorBoundary, Loader } from "../../../components/atoms";
 import { MainArea } from "../atoms/MainArea";
 import { WorkoutControl } from "../../../components/modules/workout/control";
 import { PrevRides } from "../../../components/modules/Ride/lists/PreviousRides";
-import { InfoText } from "../../../components/molecules";
+import { InfoText, RouteTitle } from "../../../components/molecules";
 import { ShiftingControl } from "../../../components/modules/shifting/control";
 
 
@@ -127,6 +127,8 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
                                 showXAxis={false} showYAxis={false} line={{color:'white'}}  pctReality={realityFactor} 
                                 position={position}
                                 /> : null }
+
+                            <RouteTitle title={route?.description?.title} transparent={true} top='96.5vh' left={0} width='40vw' height='3.5vh' />
  
 
                             { prevRides?.show?

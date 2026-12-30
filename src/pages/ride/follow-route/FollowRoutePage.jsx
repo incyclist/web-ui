@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { RouteTitle } from "../../../components/molecules/Ride/RouteTitle";
 import { useUserSettings } from "incyclist-services";
 
 import { DynamicRideDashboard, MapOverlay, NearbyRiders, StartRideOverlay, TotalElevationOverlay, UpcomingElevationOverlay,
@@ -138,6 +139,8 @@ export const FollowRouteRidePage = ( { workout, activity, route, state,initializ
                                 showXAxis={false} showYAxis={false} line={{color:'white'}}  pctReality={realityFactor} 
                                 position={position}
                                 /> : null }
+
+                            <RouteTitle title={route?.description?.title} transparent={true} top='96.5vh' left={0} width='40vw' height='3.5vh' />
 
                             {sideViews?.enabled ? 
                                 <SideViewOverlay {...sideViewProps} {...svl} foldId='sv-left' hidden={sideViews.hide}
