@@ -6,7 +6,6 @@ import { EventLogger } from 'gd-eventlog';
 export const DynamicActivitySummary = ({onExit,onNew,onContinue})=> {
 
     const service = useActivityRide()
-    const [isSaving,setIsSaving] = useState(false)
     const [showDeleteConfirm,setShowDeleteConfirm] = useState(false)
     const [initialized,setInitialized] = useState(false)
     const [,setRefresh] = useState(0)
@@ -14,23 +13,24 @@ export const DynamicActivitySummary = ({onExit,onNew,onContinue})=> {
     const propsRef = useRef({})
 
     useEffect( ()=>{
-        const onSave = async () => {
+        const refresh = () => {
+            getDisplayProperties()
+            setRefresh(n => n + 1)
+        }
 
+        const followSave = async (observer) => {
             try {
-                const observer = service.save()
-                getDisplayProperties();
-                setIsSaving(true);
-
+                refresh()
                 await observer.wait()
-
-                getDisplayProperties();
             }
             catch(err) {
                 const logger = new EventLogger('ActivitySummary')
                 logger.logEvent({message:'error in component', component:'ActivitySummary', error:err.message, stack:err.stack})
             }
-                setIsSaving(false);
+            refresh()
         };
+
+        const onSave = () => followSave(service.save())
 
         const onDelete = () => {
             setShowDeleteConfirm(true)
@@ -77,8 +77,7 @@ export const DynamicActivitySummary = ({onExit,onNew,onContinue})=> {
                 }
                 propsRef.current.onDonateHidden = () => {
                     service.onDonateHidden()
-                    getDisplayProperties()
-                    setRefresh(n => n + 1)
+                    refresh()
                 }
             }
         }
@@ -89,11 +88,12 @@ export const DynamicActivitySummary = ({onExit,onNew,onContinue})=> {
         getDisplayProperties()
         setInitialized(true)
 
-        // opened again (e.g. after a tab change) while the save is still running: save() returns the running one
-        if (service.getSaveState?.()==='saving')
-            onSave()
+        // opened again (e.g. after a tab change) while the ride is being saved
+        const runningSave = service.getSaveObserver?.()
+        if (runningSave)
+            followSave(runningSave)
     },[initialized, service, onExit, onContinue, onNew])
 
 
-    return <ActivitySummaryView {...propsRef.current} isSaving={isSaving} showDeleteConfirm={showDeleteConfirm} />
+    return <ActivitySummaryView {...propsRef.current} showDeleteConfirm={showDeleteConfirm} />
 }

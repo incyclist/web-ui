@@ -11,31 +11,44 @@ vi.mock('./ActivitySummary', () => ({
 
 import { DynamicActivitySummary } from './wrapper'
 
+const UNSAVED = { showSave: true, isSaving: false }
+const SAVING = { showSave: true, isSaving: true }
+const SAVED = { showSave: false, isSaving: false }
+
 describe('DynamicActivitySummary', () => {
+    let displayProps
     let finishSave
+    let observer
 
     beforeEach(() => {
-        let showSave = true
-        const running = new Promise(resolve => { finishSave = () => { showSave = false; resolve(true) } })
-        service.save = vi.fn(() => ({ wait: () => running }))
-        service.getActivitySummaryDisplayProperties = () => ({ showSave })
-        delete service.getSaveState
+        displayProps = UNSAVED
+        const running = new Promise(resolve => { finishSave = (result) => { displayProps = result; resolve(true) } })
+        observer = { wait: () => running }
+        service.save = vi.fn(() => { displayProps = SAVING; return observer })
+        service.getActivitySummaryDisplayProperties = () => ({ ...displayProps })
+        service.getSaveObserver = () => undefined
     })
 
-    test('opened while the save is still running: shows the running save and its result', async () => {
-        service.getSaveState = () => 'saving'
-        render(<DynamicActivitySummary />)
-        expect(viewProps.current.isSaving).toBe(true)
-
-        await act(async () => { finishSave() })
-        expect(viewProps.current.isSaving).toBe(false)
-        expect(viewProps.current.showSave).toBe(false)
-    })
-
-    test.each([['unsaved', () => 'unsaved'], ['services without getSaveState()', undefined]])('%s: nothing is saved without a click', (_name, getSaveState) => {
-        service.getSaveState = getSaveState
+    test.each([['saved', SAVED], ['failed', UNSAVED]])('Save clicked: shows the state of the service until it has %s', async (_name, result) => {
         render(<DynamicActivitySummary />)
         expect(service.save).not.toHaveBeenCalled()
-        expect(viewProps.current.isSaving).toBe(false)
+        expect(viewProps.current).toMatchObject(UNSAVED)
+
+        act(() => { viewProps.current.onSave() })
+        expect(viewProps.current).toMatchObject(SAVING)
+
+        await act(async () => { finishSave(result) })
+        expect(viewProps.current).toMatchObject(result)
+    })
+
+    test('opened while the ride is being saved: follows the running save without starting one', async () => {
+        displayProps = SAVING
+        service.getSaveObserver = () => observer
+        render(<DynamicActivitySummary />)
+        expect(viewProps.current).toMatchObject(SAVING)
+
+        await act(async () => { finishSave(SAVED) })
+        expect(viewProps.current).toMatchObject(SAVED)
+        expect(service.save).not.toHaveBeenCalled()
     })
 })
