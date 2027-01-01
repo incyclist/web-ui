@@ -1,4 +1,4 @@
-import React,{ useCallback } from 'react'
+import React,{ useCallback, useEffect } from 'react'
 import { Dynamic, TableContainer } from '../../../atoms'
 import styled from 'styled-components'
 import { AppThemeProvider } from '../../../../theme'
@@ -24,6 +24,13 @@ export const RoutesTable = ({routes,onSelect,onDelete,variant}) => {
     const onScrollTop = useCallback( (top)=>{
         service.setListTop('list',top)
     },[service])
+
+    // effects of the rows run before this one, i.e. all of them are already listening to their updates
+    // (onListRendered is not available in older versions of incyclist-services)
+    useEffect( ()=>{
+        if (routes?.length)
+            service.onListRendered?.()
+    },[routes, service])
 
     const visible = routes??[]
 

@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 const { routeList, fold } = vi.hoisted(() => ({
-    routeList: { getListTop: vi.fn(() => 0), setListTop: vi.fn() },
+    routeList: { getListTop: vi.fn(() => 0), setListTop: vi.fn(), onListRendered: vi.fn() },
     fold: { swipedRecently: vi.fn(() => false), outsideFold: {} }
 }))
 
@@ -43,6 +43,11 @@ describe('RouteTiles', () => {
         expect(screen.getByTestId('tile-route-1')).toHaveAttribute('data-visible', 'true')
         expect(screen.getByTestId('tile-route-2')).toBeInTheDocument()
         expect(routeList.getListTop).toHaveBeenCalledWith('tiles')
+    })
+
+    test('tells the service that the tiles are rendered', () => {
+        render(<RouteTiles cards={cards} />)
+        expect(routeList.onListRendered).toHaveBeenCalledTimes(1)
     })
 
     test('opens and deletes the selected route by id', () => {
