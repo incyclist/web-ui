@@ -88,6 +88,10 @@ export const DynamicActivitySummary = ({onExit,onNew,onContinue})=> {
 
         getDisplayProperties()
         setInitialized(true)
+
+        // opened again (e.g. after a tab change) while the save is still running: save() returns the running one
+        if (service.getSaveState?.()==='saving')
+            onSave()
     },[initialized, service, onExit, onContinue, onNew])
 
 
