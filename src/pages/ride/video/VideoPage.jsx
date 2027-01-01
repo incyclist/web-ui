@@ -32,9 +32,12 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
    
 
     const lapMode = route?.description?.isLoop
-    const slopeRange = 2000
 
     const settings = useUserSettings()
+    // optional, only set in the settings file. Without it the preview stays as it was
+    const configuredSlopeRange = Number(settings.get('preferences.slopeRange',0))
+    const slopeRange = configuredSlopeRange>0 ? configuredSlopeRange : 2000
+    const minSpanRatio = configuredSlopeRange>0 ? 0.05 : undefined
     const deltaX = settings.get('preferences.rideListDeltaX',0)
     // .... STOP TODO
 
@@ -115,7 +118,7 @@ export const VideoRidePage = ( { route, state,initialized,startOverlayProps= {},
                             {upcomingElevation?.show ? <UpcomingElevationOverlay {...sideViewProps} foldId={'slope'} top={0} left={'85vw'} width={'15vw'} height={'20vh'}
                                 minimized={upcomingElevation?.minimized} 
                                 routeData={route.details} lapMode={lapMode} pctReality={realityFactor}
-                                showXAxis={true} showYAxis={true} line={{color:'white'}} xScale={xScale} yScale={yScale} range={slopeRange}
+                                showXAxis={true} showYAxis={true} line={{color:'white'}} xScale={xScale} yScale={yScale} range={slopeRange} minSpanRatio={minSpanRatio}
                                 markers = { []}
                                 position={position} /> : null}
 
