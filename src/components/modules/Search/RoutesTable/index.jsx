@@ -25,7 +25,8 @@ export const RoutesTable = ({routes,onSelect,onDelete,variant}) => {
         service.setListTop('list',top)
     },[service])
 
-    // effects of the rows run before this one, i.e. all of them are already listening to their updates
+    // effects of the rows run before this one, i.e. all RouteListItems are already listening to their
+    // updates (the older RouteItem only listens once it is inside the fold)
     // (onListRendered is not available in older versions of incyclist-services)
     useEffect( ()=>{
         if (routes?.length)
