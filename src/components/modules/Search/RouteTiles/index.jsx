@@ -36,6 +36,12 @@ export const RouteTiles = ({ cards, onSelect, onDelete }) => {
       onScrollTop,
     });
 
+  // effects of the tiles run before this one, i.e. all of them are already listening to their updates
+  // (onListRendered is not available in older versions of incyclist-services)
+  useEffect(() => {
+    if (cards?.length) service.onListRendered?.();
+  }, [cards, service]);
+
   const select = (id) => {
     if (!swipedRecently()) onSelect?.(id);
   };

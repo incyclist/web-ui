@@ -1,9 +1,9 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 
 const { mockRouteList } = vi.hoisted(() => ({
-    mockRouteList: { getListTop: vi.fn(), setListTop: vi.fn() },
+    mockRouteList: { getListTop: vi.fn(), setListTop: vi.fn(), onListRendered: vi.fn() },
 }))
 
 vi.mock('incyclist-services', async (importOriginal) => {
@@ -16,7 +16,10 @@ vi.mock('../RouteItem', () => ({
     RouteItem: ({ id, outsideFold, onClick }) => <div data-testid={`row-${id}`} data-outside={String(outsideFold)} onClick={onClick} />,
 }))
 vi.mock('../RouteListItem', () => ({
-    RouteListItem: ({ id, outsideFold, onClick }) => <div data-testid={`modern-row-${id}`} data-outside={String(outsideFold)} onClick={onClick} />,
+    RouteListItem: ({ id, outsideFold, onClick, onMounted }) => {
+        useEffect(() => { onMounted?.(id) }, [id, onMounted])
+        return <div data-testid={`modern-row-${id}`} data-outside={String(outsideFold)} onClick={onClick} />
+    },
 }))
 
 import { RoutesTable } from './index'
@@ -57,6 +60,24 @@ describe('RoutesTable', () => {
 
         fireEvent.click(screen.getByTestId('row-r3'))
         expect(onSelect).toHaveBeenCalledWith('r3')
+    })
+
+    test('tells the service that the list is rendered after all rows are listening', () => {
+        const calls = []
+        const onMounted = id => calls.push(id)
+        mockRouteList.onListRendered.mockImplementation(() => calls.push('rendered'))
+
+        render(<RoutesTable routes={[{ id: 'a', onMounted }, { id: 'b', onMounted }]} variant='routeList' />)
+        expect(calls).toEqual(['a', 'b', 'rendered'])
+    })
+
+    test('works with a service that does not know onListRendered', () => {
+        const { onListRendered } = mockRouteList
+        delete mockRouteList.onListRendered
+        try {
+            expect(() => render(<RoutesTable routes={routes} />)).not.toThrow()
+        }
+        finally { mockRouteList.onListRendered = onListRendered }
     })
 
     test('uses the modern row only for the combined route list', () => {
