@@ -99,7 +99,7 @@ export const DonationLine = ({ donation, onDonateClicked, onDonateHidden }) => {
 }
 
 export const ActivitySummaryView = ( {activity,position,preview, units, xScale,
-                                  showMap,showSave,saveError,showNew=true,showContinue=true,showExit=true,showDelete:showDeleteProp,
+                                  showMap,showSave,saveError,showNew=true,showContinue=true,canContinue=true,showExit=true,showDelete:showDeleteProp,
                                   isSaving=false,showDeleteConfirm=false,
                                   donation,onDonateClicked,onDonateHidden,
                                   onTitleChange, onSave, onNew, onContinue, onExit, onDelete, onDeleteConfirm, onDeleteCancel
@@ -191,7 +191,7 @@ export const ActivitySummaryView = ( {activity,position,preview, units, xScale,
                 <ButtonBar justify='center'>
                     {showSave && <Button height={'5vh'} primary={true} text={isSaving ? '' : 'Save'} disabled={isSaving} onClick={onSave}>{isSaving && <Loader size='2.2vh'/>}</Button>}
                     {!showSave && showNew && <Button height={'5vh'} primary={true} text='New Ride' disabled={isSaving} onClick={onNew} />}
-                    {showSave && showContinue && <Button height={'5vh'} primary={false} text='Continue' onClick={onContinue} />}
+                    {showSave && showContinue && <Button height={'5vh'} primary={false} text='Continue' disabled={!canContinue} onClick={onContinue} />}
                     {showSave &&showDelete && <Button height={'5vh'} primary={false} text='Delete' onClick={onDelete} />}
                     {!showSave &&showExit && <Button height={'5vh'} primary={false} text='Exit App' onClick={onExit} />}
                 </ButtonBar>

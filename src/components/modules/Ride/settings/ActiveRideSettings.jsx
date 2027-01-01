@@ -141,9 +141,12 @@ export class ActiveRideSettings extends React.Component {
         const { disabled} = areaSettings || {};
 
         const savingState = this.props.savingState || SAVING_STATES.IDLE;
-        const activity = useActivityRide().getActivity()
+        const activityRide = useActivityRide()
+        const activity = activityRide.getActivity()
+        // a saved ride can't be continued
+        const canContinue = activityRide.canContinue?.() ?? true
         let renderNew = (activity!==undefined) //area==='Activity';// && this.props.new
-        let renderContinue = (this.props.back===undefined) && (this.props.finished!==true);
+        let renderContinue = (this.props.back===undefined) && (this.props.finished!==true) && canContinue;
         let renderExit = true;
         let renderBack = this.props.back!==undefined;
         let renderOK = false;
