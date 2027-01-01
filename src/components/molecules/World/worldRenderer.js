@@ -24,7 +24,8 @@ const patchFog = () => {
 const TIER_SETTINGS = {
     high: { shadowMap: 2048, shadowRange: 90, pixelRatio: 2, shadows: true },
     mid: { shadowMap: 1024, shadowRange: 90, pixelRatio: 1.5, shadows: true },
-    low: { shadowMap: 0, shadowRange: 0, pixelRatio: 1.0, shadows: false }
+    // low: starts below full resolution and may go further down than the other tiers (old integrated GPUs)
+    low: { shadowMap: 0, shadowRange: 0, pixelRatio: 0.8, minRatio: 0.5, shadows: false }
 }
 
 // camera-like tone mapping: AgX, a little contrast and colour (replaces ACES)
@@ -108,6 +109,8 @@ export const createWorldRenderer = (canvas, opts) => {
         shadedAt: undefined,  // rider position of the last shadow map (undefined: draw one now)
         shadowFrames: 0,      // frames drawn since
         pace: { since: 0, frames: 0, slowSeconds: 0, quickSeconds: 0 },
+        minRatio: undefined,  // lowest pixel ratio of the tier (undefined: the default)
+        stepDowns: 0,         // times the pixel ratio was lowered because the frame rate was too low
         fpsLimit: undefined,  // frames per second (undefined: every refresh of the screen)
         refreshes: [],        // latest times between two refreshes (ms)
         lastRefresh: 0
@@ -116,7 +119,10 @@ export const createWorldRenderer = (canvas, opts) => {
     patchFog()
     patchToneMapping()
     // alpha: false - a transparent context turns the edges of the leaves white
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' })
+    // antialias can only be chosen when the context is made: the caller turns it off for weak GPUs (multisampling is
+    // expensive on integrated graphics)
+    const antialias = opts.antialias ?? true
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias, alpha: false, powerPreference: 'high-performance' })
     if (!renderer.capabilities.isWebGL2) {
         // WebGLRenderer in three >= 163 is always WebGL2; kept for readability
     }
@@ -141,6 +147,7 @@ export const createWorldRenderer = (canvas, opts) => {
     const applyTier = () => {
         const t = TIER_SETTINGS[state.tier] ?? TIER_SETTINGS.high
         state.maxRatio = Math.min(window.devicePixelRatio || 1, t.pixelRatio)
+        state.minRatio = t.minRatio
         state.ratio = state.maxRatio
         renderer.setPixelRatio(state.ratio)
         renderer.shadowMap.enabled = t.shadows
@@ -323,10 +330,12 @@ export const createWorldRenderer = (canvas, opts) => {
         const fps = p.frames * 1000 / (ts - p.since)
         p.since = ts
         p.frames = 0
-        const next = nextPixelRatio({ ratio: state.ratio, maxRatio: state.maxRatio, fps, limit: state.fpsLimit, slowSeconds: p.slowSeconds, quickSeconds: p.quickSeconds })
+        const next = nextPixelRatio({ ratio: state.ratio, maxRatio: state.maxRatio, floor: state.minRatio, fps, limit: state.fpsLimit, slowSeconds: p.slowSeconds, quickSeconds: p.quickSeconds })
         p.slowSeconds = next.slowSeconds
         p.quickSeconds = next.quickSeconds
         if (next.ratio !== state.ratio) {
+            if (next.ratio < state.ratio)
+                state.stepDowns++
             state.ratio = next.ratio
             renderer.setPixelRatio(state.ratio)
         }
@@ -454,6 +463,9 @@ export const createWorldRenderer = (canvas, opts) => {
             drawCalls: renderer.info.render.calls,
             triangles: renderer.info.render.triangles,
             pixelRatio: Math.round(state.ratio * 100) / 100,
+            fpsLimit: state.fpsLimit && Math.round(state.fpsLimit),
+            // frames drawn in this window (hitches / frames: the share of frames that were visibly late), steps down so far
+            frames: f.length, stepDowns: state.stepDowns, antialias,
             hitches: st.hitches, stalls: st.stalls, worstFrameMs: st.worstMs, hitchesWithChunk: st.withChunk,
             chunksLoaded: state.chunks?.size,
             routeDistance: Math.round(state.s),

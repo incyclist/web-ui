@@ -84,15 +84,15 @@ export const shadowDue = ({ s, shadedAt, framesSince }) =>
  * Adapts the pixel ratio to the frame rate of the last second: a device that cannot keep up gets a coarser picture
  * instead of a jerky one.
  *
- * @param {{ ratio: number, maxRatio: number, fps: number, limit?: number, slowSeconds?: number, quickSeconds?: number }} p
- *   current and largest pixel ratio, frame rate of the last second, frame rate limit (undefined: none), seconds
- *   slow / quick so far
+ * @param {{ ratio: number, maxRatio: number, floor?: number, fps: number, limit?: number, slowSeconds?: number, quickSeconds?: number }} p
+ *   current and largest pixel ratio, lowest pixel ratio (default MIN_RATIO), frame rate of the last second, frame rate
+ *   limit (undefined: none), seconds slow / quick so far
  * @returns {{ ratio: number, slowSeconds: number, quickSeconds: number }} the pixel ratio to use and the new counters
  */
-export const nextPixelRatio = ({ ratio, maxRatio, fps, limit = Infinity, slowSeconds = 0, quickSeconds = 0 }) => {
+export const nextPixelRatio = ({ ratio, maxRatio, floor = MIN_RATIO, fps, limit = Infinity, slowSeconds = 0, quickSeconds = 0 }) => {
     const slow = fps < SLOW_FPS ? slowSeconds + 1 : 0
     const quick = fps >= Math.min(QUICK_FPS, limit * 0.95) ? quickSeconds + 1 : 0
-    const minRatio = Math.min(MIN_RATIO, maxRatio)
+    const minRatio = Math.min(floor, maxRatio)
 
     // rounded before the limits are applied: a largest ratio such as 1.25 (device pixel ratio) stays the limit
     const round = (v) => Math.round(v * 10) / 10
