@@ -177,6 +177,7 @@ Saving.args = {
     showMap:true,
     showSave: true,
     isSaving:true,
+    canContinue:false,
 }
 
 
