@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Route,Routes, MemoryRouter} from "react-router";
-import { useIncyclist, useLocalLink } from 'incyclist-services';
+import { useIncyclist, useLocalLink, useRouteHandover } from 'incyclist-services';
 import {version} from '../package.json'
 import { EventLogger } from 'gd-eventlog';
 
@@ -95,6 +95,13 @@ export const App = ()=> {
 
 
     },[service])
+
+    // the user comes back to the app, maybe from Video Studio: look for new routes now
+    useEffect( ()=> {
+        const onFocus = ()=> { useRouteHandover().check({focus:true}) }
+        window.addEventListener('focus', onFocus)
+        return ()=> window.removeEventListener('focus', onFocus)
+    },[])
 
     if (!initialized) {
         return <AppLoadingPage/>

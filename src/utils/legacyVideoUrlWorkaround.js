@@ -31,6 +31,18 @@ export const withLegacyLocalUrlWorkaround = (url) => {
 }
 
 
+// file://nas/videos/a.mp4, a network path on Windows. Not a drive (file://C:/...) and not a relative path (file://./...)
+const NETWORK_URL = /^(video|file):\/\/(?![A-Za-z]:)([^/\\.%][^/\\]*\/.*)$/s
+
+/**
+ * The server of a Windows network path is the host of its URL. The desktop app uses everything behind `://` as the
+ * path, so it has to get the path that Windows expects: `file://nas/videos/a.mp4` -> `file://\\\\nas\\videos\\a.mp4`
+ */
+export const withNetworkPath = (url) => {
+    const match = NETWORK_URL.exec(url ?? '')
+    return match ? `${match[1]}://\\\\${match[2].replaceAll('/', '\\')}` : url
+}
+
 const LOCAL_URL = /^(video|file):\/\/(.*)$/s
 
 /**

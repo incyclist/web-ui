@@ -20,7 +20,8 @@ vi.mock('../../utils/electron/integration', () => ({
 
 vi.mock('../../utils/legacyVideoUrlWorkaround', () => ({
     withLegacyLocalUrlWorkaround: workaroundMock,
-    withDecodedLocalPath: decodeMock
+    withDecodedLocalPath: decodeMock,
+    withNetworkPath: (url) => url.replace('file://nas/', String.raw`file://\\nas\ `.trim())
 }))
 
 import { DesktopBinding } from './desktop'
@@ -89,5 +90,10 @@ describe('DesktopBinding', () => {
             hasFeatureMock.mockReturnValue(false)
             expect(new DesktopBinding().isConvertAudioSupported()).toBe(false)
         })
+    })
+
+    test('a network path is handed over as the path that Windows expects', async () => {
+        await binding.screenshot('file://nas/route.mp4')
+        expect(apiMock.video.screenshot).toHaveBeenCalledWith(String.raw`fixed(file://\\nas\route.mp4)`, {})
     })
 })
