@@ -6,7 +6,7 @@ vi.mock('./electron/integration', () => ({
     hasFeature: hasFeatureMock
 }))
 
-import { withLegacyLocalUrlWorkaround, withDecodedLocalPath } from './legacyVideoUrlWorkaround'
+import { withLegacyLocalUrlWorkaround, withDecodedLocalPath, withNetworkPath } from './legacyVideoUrlWorkaround'
 
 describe('withLegacyLocalUrlWorkaround', () => {
 
@@ -98,5 +98,18 @@ describe('withDecodedLocalPath', () => {
     test('is skipped once desktop decodes these paths itself', () => {
         hasFeatureMock.mockImplementation((f) => f === 'video.localUrlDecode')
         expect(withDecodedLocalPath('video:///mnt/nas/Hochb%C3%A4rneck.avi')).toBe('video:///mnt/nas/Hochb%C3%A4rneck.avi')
+    })
+})
+
+describe('withNetworkPath', () => {
+    test.each([
+        ['file://nas/My Videos/a.mp4', 'file://\\\\nas\\My Videos\\a.mp4'],
+        ['video://192.168.1.5/videos/a.avi', 'video://\\\\192.168.1.5\\videos\\a.avi'],
+    ])('%s', (url, expected) => {
+        expect(withNetworkPath(url)).toBe(expected)
+    })
+
+    test.each(['file:///home/a.mp4', 'video:///C:/Videos/a.mp4', 'file://C:/Videos/a.mp4', 'file://./videos/a.mp4', 'file://\\\\nas\\videos\\a.mp4', 'https://nas/a.mp4', undefined])('%s stays as it is', (url) => {
+        expect(withNetworkPath(url)).toBe(url)
     })
 })

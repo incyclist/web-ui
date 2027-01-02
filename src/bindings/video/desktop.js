@@ -1,8 +1,8 @@
 import { api, hasFeature } from '../../utils/electron/integration';
-import { withDecodedLocalPath, withLegacyLocalUrlWorkaround } from '../../utils/legacyVideoUrlWorkaround';
+import { withDecodedLocalPath, withLegacyLocalUrlWorkaround, withNetworkPath } from '../../utils/legacyVideoUrlWorkaround';
 
 // the desktop IPC calls need the real file path - decode first, then compensate for old desktops
-const toDesktopUrl = (url) => withLegacyLocalUrlWorkaround(withDecodedLocalPath(url))
+const toDesktopUrl = (url) => withLegacyLocalUrlWorkaround(withNetworkPath(withDecodedLocalPath(url)))
 
 export class DesktopBinding {
 

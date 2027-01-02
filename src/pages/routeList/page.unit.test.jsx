@@ -119,6 +119,23 @@ describe('RouteListPage', () => {
         expect(screenProps[0].filtersExpanded).toBe(true)
     })
 
+    test('opens the details of the route that another program has asked for, once', () => {
+        render(<MemoryRouter initialEntries={[{ pathname:'/routes', state:{ autoOpenDetailsId:'r1' } }]}><RouteListPage /></MemoryRouter>)
+        expect(mockService.getCard).toHaveBeenCalledWith('r1')
+        expect(mockOpenDialog).toHaveBeenCalledTimes(1)
+        expect(mockOpenDialog).toHaveBeenCalledWith(RouteDetailsDialog, expect.objectContaining({ card:routeCard }))
+
+        act(() => { observer.emit('updated', { routes, cards:routes }) })
+        expect(mockOpenDialog).toHaveBeenCalledTimes(1)
+    })
+
+    test('a route to open that does not exist any more is ignored', () => {
+        mockService.getCard.mockReturnValue(undefined)
+        render(<MemoryRouter initialEntries={[{ pathname:'/routes', state:{ autoOpenDetailsId:'x' } }]}><RouteListPage /></MemoryRouter>)
+        expect(mockOpenDialog).not.toHaveBeenCalled()
+        expect(last().routes).toHaveLength(5)
+    })
+
     test('searches on open and passes the result to the screen', () => {
         renderPage()
 
