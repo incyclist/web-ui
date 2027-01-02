@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getRoutesPageService, useDevicePairing, useFreeRideService, useRouteList } from "incyclist-services";
-import { useLocation, useNavigate  } from "react-router";
+import { useNavigate  } from "react-router";
 import { RouteListScreen } from "./screen";
 import { usePageLogger, useUnmountEffect } from "../../hooks";
 import { DialogLauncher, MessageBox } from "../../components/molecules";
@@ -76,7 +76,6 @@ export const RouteListPage =  () => {
     const service = useRouteList()
     const pairing = useDevicePairing()
     const navigate = useNavigate()
-    const location = useLocation()
 
     const [loading,setLoading] = useState(false)
     // initial values are read from the service, so the first render already shows the persisted view
@@ -100,8 +99,6 @@ export const RouteListPage =  () => {
     const ref = useRef()
     const refObserver = useRef(null)
     const refStarting = useRef(false)
-    // the navigation whose route was opened already: another one can ask for the same route again
-    const refAutoOpened = useRef(null)
 
     // Every update is applied as it arrives. An earlier version held updates back while a route sync
     // was running (sync-start/sync-done counted); a sync-start without its sync-done then froze the
@@ -210,22 +207,6 @@ export const RouteListPage =  () => {
         logger.logEvent({message:'item seleced', title:card.getDisplayProperties()?.title, type:card.getCardType(), eventSource:'user' })
         openDialog (RouteDetailsDialog, {onStart,onAddWorkout,card})
     }
-
-    // another program (Video Studio) has asked to show a route
-    const autoOpenDetailsId = location?.state?.autoOpenDetailsId
-    useEffect( ()=>{
-        if (!autoOpenDetailsId || !state?.data || refAutoOpened.current===location.key)
-            return
-        refAutoOpened.current = location.key
-
-        const card = service.getCard(autoOpenDetailsId)
-        if (!card) {
-            logger.logEvent({message:'route to open not found', id:autoOpenDetailsId})
-            return
-        }
-        logger.logEvent({message:'route opened', id:autoOpenDetailsId, eventSource:'system'})
-        openDialog (RouteDetailsDialog, {onStart,onAddWorkout,card})
-    })
 
     // single entry point for deleting a route from the list (hover delete icon)
     const onDelete = (routeId) => {

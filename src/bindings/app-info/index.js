@@ -78,18 +78,6 @@ export class AppInfoBinding extends EventEmitter{
         return this.getAppInfo()?.sourceDir
     }
     
-    /** @returns the program that starts the app, undefined if it is not known (macOS: other programs use the id of the app) */
-    getLaunchPath() {
-        const platform = this.getOS()?.platform
-        if (platform==='win32') {
-            // Squirrel: Incyclist.exe starts the current version, which is in the folder app-<version> next to it
-            const match = /^(.*)([\\/])app-[^\\/]+[\\/]resources[\\/]/.exec(this.getSourceDir() ?? '')
-            return match ? `${match[1]}${match[2]}Incyclist.exe` : undefined
-        }
-        if (platform==='linux')
-            return window.process?.env?.APPIMAGE || undefined
-    }
-
     getTeampDir() {
         return this.getAppInfo()?.tempDir
     }
